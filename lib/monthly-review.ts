@@ -8,7 +8,7 @@ export const REVIEW_LABELS: Record<ReviewMetric, string> = { views: 'Vues', enga
 export type ReviewTotals = Record<ReviewMetric, number> & { reach: number; impressions?: number; watch_time?: number };
 export type ReviewChannel = { platform: Platform; totals: ReviewTotals; prevTotals?: ReviewTotals; available: { views: boolean; reach: boolean; engagements: boolean }; measured?: MeasuredFields; previousMeasured?: MeasuredFields; hasCurrent: boolean; hasPrevious: boolean; coverage: number; previousCoverage: number };
 export type ReviewPost = { id: string; platform: Platform; accountId: string; caption: string; date: string; format: string; thumbnail: string | null; previewCandidates?: string[]; url: string | null; visibility: number | null; visibilityLabel: string; visibilityDetails?: PostVisibilityDetail[]; engagements: number | null; likes: number | null; comments: number | null; shares: number | null; saves: number | null; clicks?: number | null };
-export type ReviewRow = { date: string; platform?: string | null; social_account_id?: string | null; views: number | null; engagements: number | null; followers: number | null; reach: number | null };
+export type ReviewRow = { date: string; platform?: string | null; social_account_id?: string | null; impressions?: number | null; views: number | null; engagements: number | null; followers: number | null; reach: number | null };
 export type MetricChange = { current: number | null; previous: number | null; difference: number | null; percent: number | null };
 export const reviewNumber = (value: number | null | undefined) => value == null ? '—' : value.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
 export function metricChange(current: number | null, previous: number | null): MetricChange {
@@ -21,8 +21,26 @@ export function channelChange(channel: ReviewChannel, metric: ReviewMetric): Met
   return metricChange(available && (metric === 'posts_count' || (channel.hasCurrent && channel.measured?.[metric] !== false)) ? channel.totals[metric] : null,
     completeComparison && available && channel.prevTotals && (metric === 'posts_count' || (channel.hasPrevious && channel.previousMeasured?.[metric] !== false)) ? channel.prevTotals[metric] : null);
 }
+/** The recap combines network views with LinkedIn impressions, once per network. */
+export function recapChannelChange(channel: ReviewChannel, metric: ReviewMetric): MetricChange {
+  if (metric !== 'views' || channel.platform !== 'linkedin') return channelChange(channel, metric);
+  return metricChange(
+    channel.hasCurrent && channel.measured?.impressions !== false ? channel.totals.impressions ?? null : null,
+    channel.hasPrevious && channel.previousMeasured?.impressions !== false ? channel.prevTotals?.impressions ?? null : null,
+  );
+}
+export function recapMetricLabel(channels: ReviewChannel[], metric: ReviewMetric): string {
+  if (metric !== 'views' || !channels.some(c => c.platform === 'linkedin')) return REVIEW_LABELS[metric];
+  return channels.every(c => c.platform === 'linkedin') ? 'Impressions' : 'Vues et impressions';
+}
+export function recapRowValue(row: ReviewRow, metric: ReviewMetric, channel?: ReviewChannel): number | null {
+  if (metric === 'posts_count') return null;
+  if (metric === 'views' && row.platform === 'linkedin') return row.impressions ?? null;
+  if ((metric === 'views' || metric === 'engagements') && channel?.available[metric] === false) return null;
+  return row[metric];
+}
 export function buildDrivers(channels: ReviewChannel[], metric: ReviewMetric) {
-  return channels.map(channel => ({ platform: channel.platform, label: PLATFORM_LABELS[channel.platform], coverage: channel.coverage, previousCoverage: channel.previousCoverage, ...channelChange(channel, metric) }))
+  return channels.map(channel => ({ platform: channel.platform, label: PLATFORM_LABELS[channel.platform], coverage: channel.coverage, previousCoverage: channel.previousCoverage, ...recapChannelChange(channel, metric) }))
     .sort((a, b) => Math.abs(b.difference ?? 0) - Math.abs(a.difference ?? 0));
 }
 export function readPostMetric(metrics: Record<string, unknown> | null | undefined, keys: string[]): number | null {

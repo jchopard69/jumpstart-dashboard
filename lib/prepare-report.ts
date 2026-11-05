@@ -1,7 +1,7 @@
 import { consolidatedChange, monthlyReading } from "./monthly-reading";
 import { buildContentObservatory } from "./content-observatory";
 import { buildStrategicReading } from "./strategic-reading";
-import { normalizeReviewPost } from "./monthly-review";
+import { normalizeReviewPost, recapMetricLabel } from "./monthly-review";
 import { analyzeAccountBestTimes } from "./best-time";
 import { countCalendarDays } from "./date";
 import { computeJumpStartScore, type ScoreInput } from "./scoring";
@@ -36,7 +36,7 @@ export async function prepareReport({ data, accounts, tenantName, watermark, acc
   const qualityFor = (previous = false) => computeDashboardDataQuality({range:previous?data.prevRange:data.range,accounts:accounts.filter(account => data.perPlatform.some(p=>p.platform===account.platform) && (!accountId || accountId==='all' || account.id===accountId)),metrics:previous?(data.prevMetrics ?? []):data.metrics,perPlatform:data.perPlatform,lastSync:data.lastSync});
   const currentQuality=qualityFor(), previousQuality=qualityFor(true);
   const channels=data.perPlatform.map(channel=>({...channel,hasCurrent:data.metrics.some(r=>r.platform===channel.platform),hasPrevious:(data.prevMetrics ?? []).some(r=>r.platform===channel.platform),coverage:currentQuality.platformQuality.find(p=>p.platform===channel.platform)?.coverage??0,previousCoverage:previousQuality.platformQuality.find(p=>p.platform===channel.platform)?.coverage??0}));
-  const kpis = (['views','engagements','followers','posts_count'] as const).map(key=>{const result=consolidatedChange(channels,key);return {label:{views:'Vues',engagements:'Interactions',followers:'Abonnés',posts_count:'Publications'}[key],value:result.current,delta:result.percent};});
+  const kpis = (['views','engagements','followers','posts_count'] as const).map(key=>{const result=consolidatedChange(channels,key);return {label:recapMetricLabel(channels,key),value:result.current,delta:result.percent};});
 
   const periodDays = data.range
     ? countCalendarDays(data.range)
