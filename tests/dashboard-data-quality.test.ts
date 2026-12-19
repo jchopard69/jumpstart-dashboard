@@ -73,3 +73,19 @@ test('Instagram stock or publication placeholders do not masquerade as account-v
  const result=computeDashboardDataQuality({range:{start:new Date('2026-08-01'),end:new Date('2026-08-02')},accounts:[{id:'a',platform:'instagram'}],metrics:[{date:'2026-08-01',platform:'instagram',social_account_id:'a',views:100,followers:8000},{date:'2026-08-02',platform:'instagram',social_account_id:'a',views:null,followers:8000,engagements:20,posts_count:3}],perPlatform:[],lastSync:null});
  assert.equal(result.platformQuality[0].coverage,50);
 });
+
+test("un succès récent ne masque pas un compte ancien du même réseau", () => {
+  const now = new Date().toISOString();
+  const quality = computeDashboardDataQuality({
+    range, perPlatform: [], lastSync: { status: "success", finished_at: now },
+    accounts: [
+      { id: "a", platform: "instagram", last_sync_at: now },
+      { id: "b", platform: "instagram", last_sync_at: "2020-01-01", sync_logs: [{ status: "failed", finished_at: now }] },
+      { id: "c", platform: "instagram", last_sync_at: null }
+    ],
+    metrics: [{ social_account_id: "a", platform: "instagram", date: "2026-05-01", views: 0 }]
+  });
+  assert.equal(quality.staleSync, true);
+  assert.deepEqual(quality.accountQuality.map(a => [a.freshness, a.coverage, a.status]),
+    [["fresh", 25, "success"], ["stale", 0, "failed"], ["missing", 0, "idle"]]);
+});

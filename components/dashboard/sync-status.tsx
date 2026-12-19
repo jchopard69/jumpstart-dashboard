@@ -14,6 +14,8 @@ export function SyncStatus({ lastSync, range, metrics = [] }: SyncStatusProps) {
     switch (status) {
       case "success":
         return <Badge variant="success">Synchronisé</Badge>;
+      case "partial":
+        return <Badge variant="warning">Collecte partielle</Badge>;
       case "failed":
         return <Badge variant="danger">Échec</Badge>;
       case "running":
@@ -63,7 +65,7 @@ export function SyncStatus({ lastSync, range, metrics = [] }: SyncStatusProps) {
         <div className="flex items-center justify-between">
           <div>
             <h2 className="section-title">Flux de données</h2>
-            <p className="text-xs text-muted-foreground mt-0.5">État de la synchronisation automatique.</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Dernière tentative parmi tous les comptes du client.</p>
           </div>
           {getStatusBadge(lastSync?.status ?? null)}
         </div>

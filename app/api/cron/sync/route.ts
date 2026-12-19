@@ -1,3 +1,5 @@
+import { enqueueSyncJobs, queueEnabled } from "@/lib/sync-jobs";
+import { createSupabaseServiceClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 import { runGlobalSync, runTenantSync } from "@/lib/sync";
 import type { Platform } from "@/lib/types";
@@ -45,6 +47,10 @@ export async function POST(request: Request) {
   try {
     console.log("[cron] Starting sync", { tenantId, platform });
 
+    if (queueEnabled()) {
+      const queued = await enqueueSyncJobs(createSupabaseServiceClient(), tenantId, platform);
+      return NextResponse.json({ ok: true, queued }, { status: 202 });
+    }
     if (tenantId) {
       if (await isDemoTenant(tenantId)) {
         logDemoAccess("cron_sync_skipped", { tenantId, platform: platform ?? "all" });

@@ -600,7 +600,9 @@ export async function fetchDashboardAccounts(params: {
 
   const { data: accounts, error } = await supabase
     .from("social_accounts")
-    .select("id,platform,account_name,external_account_id")
+    .select("id,platform,account_name,external_account_id,last_sync_at,sync_logs(status,finished_at,started_at)")
+    .order("started_at", { referencedTable: "sync_logs", ascending: false })
+    .limit(1, { referencedTable: "sync_logs" })
     .eq("tenant_id", tenantId)
     .order("created_at", { ascending: true });
 

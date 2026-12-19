@@ -1,3 +1,4 @@
+import { enqueueSyncJobs, queueEnabled } from "@/lib/sync-jobs";
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase/server";
 import { runTenantSync } from "@/lib/sync";
@@ -122,6 +123,10 @@ export async function POST(request: Request) {
       }
     }
 
+    if (queueEnabled()) {
+      const queued = await enqueueSyncJobs(serviceClient, tenantId, null, "refresh");
+      return NextResponse.json({ queued, message: queued ? "Synchronisation planifiée." : "Synchronisation déjà planifiée." }, { status: 202 });
+    }
     await runTenantSync(tenantId);
     return NextResponse.json({ message: "Synchronisation terminée." });
   } catch (error) {

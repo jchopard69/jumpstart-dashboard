@@ -5,6 +5,8 @@ import type { DashboardTotals, PlatformData, SyncStatusInfo } from "./types/dash
 type AccountLike = {
   id?: string | null;
   platform?: Platform | string | null;
+  last_sync_at?: string | null;
+  sync_logs?: SyncStatusInfo[];
   account_name?: string | null;
 };
 
@@ -36,7 +38,19 @@ export type PlatformDataQuality = {
   missingMetrics: Array<"views" | "reach" | "engagements">;
 };
 
+export type AccountQuality = {
+  id: string;
+  name: string;
+  platform: Platform;
+  coveredDays: number;
+  coverage: number;
+  lastSuccessAt: string | null;
+  status: SyncStatusInfo["status"];
+  freshness: "fresh" | "stale" | "missing";
+};
+
 export type DashboardDataQuality = {
+  accountQuality?: AccountQuality[];
   overallCoverage: number;
   expectedDays: number;
   staleSync: boolean;
@@ -62,7 +76,7 @@ export function computeDashboardDataQuality(params: {
   metrics: MetricLike[];
   perPlatform: PlatformDataLike[];
   lastSync: SyncStatusInfo | null;
-}): DashboardDataQuality {
+}): DashboardDataQuality & { accountQuality: AccountQuality[] } {
   const expectedDays = getDaysInclusive(params.range);
   const platforms = Array.from(
     new Set(
@@ -73,7 +87,8 @@ export function computeDashboardDataQuality(params: {
     )
   );
 
-  const staleSync = (() => {
+  const accountQuality: AccountQuality[] = [];
+  const globalStale = (() => {
     if (params.lastSync?.status !== "success" || !params.lastSync.finished_at) return true;
     const finishedAt = new Date(params.lastSync.finished_at);
     if (Number.isNaN(finishedAt.getTime())) return true;
@@ -89,6 +104,20 @@ export function computeDashboardDataQuality(params: {
     const coveredFor = (id?: string | null) => new Set(platformRows
       .filter(row => hasMetricSignal(row) && (!id || row.social_account_id === id || (accountIds.length === 1 && !row.social_account_id)))
       .map(row => row.date)).size;
+    for (const account of platformAccounts) {
+      if (!account.id) continue;
+      const latest = account.sync_logs?.[0];
+      const lastSuccessAt = latest?.status === "success" ? latest.finished_at : account.last_sync_at ?? null;
+      const status = latest?.status ?? (lastSuccessAt ? "success" : "idle");
+      const age = Date.now() - Date.parse(lastSuccessAt ?? "");
+      const coveredDays = coveredFor(account.id);
+      accountQuality.push({
+        id: account.id, name: account.account_name || account.id, platform, coveredDays,
+        coverage: expectedDays ? Math.min(100, Math.round(100 * coveredDays / expectedDays)) : 0,
+        lastSuccessAt, status,
+        freshness: !Number.isFinite(age) ? "missing" : age >= 48 * 3600000 ? "stale" : "fresh"
+      });
+    }
     const observedAccountDays = accountIds.length ? accountIds.reduce((sum, id) => sum + coveredFor(id), 0) : coveredFor();
     const expectedAccountDays = expectedDays * Math.max(1, accountIds.length);
     const coveredDays = new Set(platformRows.filter(hasMetricSignal).map(row => row.date)).size;
@@ -124,6 +153,9 @@ export function computeDashboardDataQuality(params: {
     ? Math.round(platformQuality.reduce((sum, item) => sum + item.coverage, 0) / platformQuality.length)
     : 0;
 
+  const staleSync = params.accounts.some(a => "sync_logs" in a || "last_sync_at" in a)
+    ? accountQuality.some(a => a.freshness !== "fresh" || a.status !== "success")
+    : globalStale;
   const actions: string[] = [];
   if (staleSync) {
     actions.push("Relancer une synchronisation pour rafraîchir les chiffres avant l'analyse client.");
@@ -137,6 +169,7 @@ export function computeDashboardDataQuality(params: {
   }
 
   return {
+    accountQuality,
     overallCoverage,
     expectedDays,
     staleSync,
