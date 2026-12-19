@@ -1,52 +1,13 @@
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { getUserTenants } from "@/lib/auth";
-import { authorize } from "@/lib/assistant/access";
-import { filters, requestSchema } from "@/lib/assistant/schema";
-import { fetchDashboardAccounts } from "@/lib/queries";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { resolveDateRange, toIsoDate } from "@/lib/date";
-import { AssistantChat } from "@/components/assistant/assistant-chat";
 
-export default async function AssistantPage({ searchParams }: { searchParams: Record<string, string> }) {
-  const client = createSupabaseServerClient();
-  const access = await authorize(client, searchParams.tenantId, getUserTenants, cookies().get("active_tenant_id")?.value);
-  if (access.status !== 200) redirect(access.status === 401 ? "/login" : "/client/dashboard");
-  const { tenantId, profile, name } = access;
-  const accounts = await fetchDashboardAccounts({ profile, tenantId, client });
-  const parsed = filters.safeParse(searchParams);
-  const selected = parsed.data;
-  if (!selected || !requestSchema.safeParse({ ...selected, tenantId, question: "Bilan" }).success)
-    return <p>La période ou le compte sélectionné est invalide.</p>;
-  const range = resolveDateRange(selected.preset, selected.from, selected.to);
-  const scope = { ...selected, tenantId };
-  return <main className="mx-auto max-w-3xl space-y-6 py-6">
-    <header className="review-header">
-      <p className="review-eyebrow">JumpStart Studio / {name}</p>
-      <h1>Assistant IA</h1>
-      <p>Explorez vos résultats et préparez vos prochains contenus.</p>
-    </header>
-    <form className="flex flex-wrap items-end gap-3 text-sm">
-      <input type="hidden" name="tenantId" value={tenantId} />
-      <input type="hidden" name="preset" value="custom" />
-      {(["from", "to"] as const).map(key => <label key={key}>{key === "from" ? "Du" : "Au"}
-        <input required className="block rounded-xl border bg-background p-2" name={key} type="date"
-          defaultValue={toIsoDate(key === "from" ? range.start : range.end)} /></label>)}
-      <label>Réseau
-        <select name="platform" defaultValue={selected.platform} className="block rounded-xl border bg-background p-2">
-          <option value="all">Tous les réseaux</option>
-          {Array.from(new Set(accounts.map(a => a.platform))).map(platform => <option key={platform} value={platform}>{platform}</option>)}
-        </select>
-      </label>
-      <label>Compte
-        <select name="accountId" defaultValue={selected.accountId} className="block max-w-56 rounded-xl border bg-background p-2">
-          <option value="all">Tous les comptes</option>
-          {accounts.map(a => <option key={a.id} value={a.id}>{a.account_name} · {a.platform}</option>)}
-        </select>
-      </label>
-      <button className="rounded-xl border p-2">Appliquer</button>
-    </form>
-
-    {accounts.length ? <AssistantChat key={JSON.stringify(scope)} scope={scope} /> : <p>Aucun compte connecté.</p>}
-  </main>;
+export default function AssistantPage({ searchParams }: {
+  searchParams: Record<string, string | string[] | undefined>;
+}) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(searchParams)) {
+    if (Array.isArray(value)) value.forEach(item => params.append(key, item));
+    else if (value !== undefined) params.append(key, value);
+  }
+  const query = params.toString();
+  redirect(query ? `/client/intelligence?${query}` : "/client/intelligence");
 }

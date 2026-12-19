@@ -40,7 +40,7 @@ const navItems: NavItem[] = [
       </svg>
     )
   },
-  { href: "/client/assistant", label: "Assistant IA", icon: <span aria-hidden="true" className="text-xl">✧</span> },
+  { href: "/client/intelligence", label: "Intelligence", icon: <span aria-hidden="true" className="text-xl">✧</span> },
   {
     href: "/client/demographics",
     label: "Audience",
@@ -82,7 +82,7 @@ export function MobileNav({ isAdmin, signOutAction, pulse }: MobileNavProps) {
   const tenantId = searchParams.get("tenantId");
 
   const resolveHref = (href: string) =>
-    href === "/client/assistant" && pathname === "/client/dashboard" ? href + "?" + searchParams.toString() :
+    href === "/client/intelligence" && pathname === "/client/dashboard" ? href + "?" + searchParams.toString() :
     tenantId && href.startsWith("/client")
       ? `${href}?tenantId=${encodeURIComponent(tenantId)}`
       : href;

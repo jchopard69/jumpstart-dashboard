@@ -5,7 +5,7 @@ import { fetchDemographics } from "@/lib/demographics-queries";
 import { authorize } from "@/lib/assistant/access";
 import { buildContext } from "@/lib/assistant/context";
 import { resolveEvidence } from "@/lib/assistant/evidence";
-import { generateAnswer, selectProvider } from "@/lib/assistant/provider";
+import { generateAnswer, ProviderError, selectProvider } from "@/lib/assistant/provider";
 import { consumeQuota } from "@/lib/assistant/quota";
 import { requestSchema } from "@/lib/assistant/schema";
 
@@ -15,7 +15,7 @@ const fail = (status: number, error: string) => Response.json({ error }, { statu
 export async function POST(request: Request) {
   if (process.env.AI_ASSISTANT_ENABLED !== "true") return fail(503, "L’assistant IA est désactivé.");
   const provider = selectProvider();
-  if (!provider) return fail(503, "Aucun fournisseur IA configuré pour ce mode.");
+  if (!provider) return fail(503, "Aucune clé API IA configurée. Ajoutez GEMINI_API_KEY (Google AI Studio), OPENAI_API_KEY ou ANTHROPIC_API_KEY.");
   try {
     const client = createSupabaseServerClient();
     const input = requestSchema.safeParse(await request.json().catch(() => null));
@@ -50,8 +50,14 @@ export async function POST(request: Request) {
     ]);
     if (strategy.error) throw strategy.error;
     const context = buildContext(dashboard, accounts, audience, strategy.data);
-    const answer = await generateAnswer(provider, question, context).catch(() => null);
-    if (!answer) return fail(502, "L’assistant n’a pas pu produire une réponse valide.");
+    let answer;
+    try {
+      answer = await generateAnswer(provider, question, context);
+    } catch (error) {
+      if (error instanceof ProviderError && error.code === "rate_limited")
+        return fail(429, "Le fournisseur IA a temporairement atteint sa limite de requêtes. Réessayez dans une minute.");
+      return fail(502, "L’assistant n’a pas pu produire une réponse valide.");
+    }
     const result = resolveEvidence(answer, context);
     if (save) {
       if (!conversationId) {

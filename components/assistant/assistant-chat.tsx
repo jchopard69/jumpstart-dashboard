@@ -66,7 +66,7 @@ export function AssistantChat({ scope }: { scope: Omit<AssistantRequest, "questi
         </div>
       </article>)}
     </div>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
     <form className="space-y-3 rounded-2xl border bg-card p-4 shadow-soft" onSubmit={event => { event.preventDefault(); ask(question); }}>
       <label htmlFor="question" className="font-medium">Votre question</label>
       <textarea id="question" className="w-full resize-y rounded-xl border bg-background p-3" rows={3}
