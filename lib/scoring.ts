@@ -8,7 +8,12 @@
  * and comparable data coverage. Not an external industry benchmark.
  */
 
+export const SCORE_VERSION = "v2";
+
 export type SubScore = {
+  score: number;
+  contribution: number;
+  status: "fort" | "stable" | "levier";
   label: string;
   key: string;
   value: number; // 0-100
@@ -17,6 +22,9 @@ export type SubScore = {
 };
 
 export type JumpStartScore = {
+  version: typeof SCORE_VERSION;
+  strength: SubScore;
+  primaryLever: SubScore;
   global: number; // 0-100 weighted composite
   grade: "A+" | "A" | "B+" | "B" | "C+" | "C" | "D";
   subScores: SubScore[];
@@ -171,28 +179,8 @@ function getGrade(score: number): JumpStartScore["grade"] {
   return "D";
 }
 
-function generateScoreSummary(score: number, subScores: SubScore[]): string {
-  const grade = getGrade(score);
-  const best = subScores.reduce((a, b) => (a.value > b.value ? a : b));
-  const worst = subScores.reduce((a, b) => (a.value < b.value ? a : b));
-
-  if (grade === "A+" || grade === "A") {
-    return `Excellente performance globale. ${best.label} est votre point fort (${Math.round(best.value)}/100).`;
-  }
-  if (grade === "B+" || grade === "B") {
-    return `Bonne dynamique. ${best.label} performe bien, mais ${worst.label.toLowerCase()} peut progresser.`;
-  }
-  if (grade === "C+" || grade === "C") {
-    return `Performance correcte avec des leviers d'amélioration sur ${worst.label.toLowerCase()}.`;
-  }
-  return `Des axes de progression identifiés, notamment sur ${worst.label.toLowerCase()} et ${best.label.toLowerCase()}.`;
-}
-
-/**
- * Compute the JumpStart Performance Score
- */
 export function computeJumpStartScore(input: ScoreInput): JumpStartScore {
-  const subScores: SubScore[] = [
+  const pillars = [
     {
       label: "Croissance",
       key: "growth",
@@ -230,15 +218,27 @@ export function computeJumpStartScore(input: ScoreInput): JumpStartScore {
     },
   ];
 
-  const global = Math.round(
-    subScores.reduce((sum, s) => sum + s.value * s.weight, 0)
-  );
+  const subScores = pillars.map((pillar): SubScore => ({
+    ...pillar,
+    score: pillar.value,
+    weight: pillar.weight * 100,
+    contribution: pillar.value * pillar.weight,
+    status: pillar.value >= 70 ? "fort" : pillar.value >= 50 ? "stable" : "levier",
+  }));
+  const global = Math.round(subScores.reduce((sum, p) => sum + p.contribution, 0));
+  const strength = subScores.reduce((a, b) => a.score >= b.score ? a : b);
+  const potential = (p: SubScore) => p.weight - p.contribution;
+  const primaryLever = subScores.reduce((a, b) => potential(a) >= potential(b) ? a : b);
 
   return {
     global: clamp(global),
     grade: getGrade(global),
     subScores,
-    summary: generateScoreSummary(global, subScores),
+    version: SCORE_VERSION,
+    strength,
+    primaryLever,
+    summary: `${strength.label} obtient la meilleure note (${Math.round(strength.score)}/100). ` +
+      (potential(primaryLever) > 0 ? `La plus grande marge de progression concerne le pilier ${primaryLever.label}.` : "Tous les piliers sont au maximum."),
   };
 }
 

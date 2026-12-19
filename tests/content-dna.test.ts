@@ -56,3 +56,18 @@ test("content DNA stays focused when there is not enough signal", () => {
   assert.deepEqual(dna.patterns, []);
   assert.equal("briefs" in dna, false);
 });
+
+test("les seuils de fiabilité s’appliquent séparément par réseau", () => {
+  for (const [n, level] of [[1, "low"], [4, "low"], [5, "medium"], [14, "medium"], [15, "high"]] as const) {
+    const dna = analyzeContentDna({ posts: [
+      ...Array.from({ length: n }, () => ({ platform: "instagram" as const, media_type: "video" })),
+      { platform: "tiktok", media_type: "VIDEO" },
+    ] });
+    assert.equal(dna.byFormat[0].sampleSize, n + 1);
+    assert.equal(dna.byFormatPlatform.length, 2);
+    const group = dna.byFormatPlatform.find(g => g.platform === "instagram")!;
+    assert.equal(group.sampleSize, n);
+    assert.equal(group.reliability, level);
+    assert.ok(group.reliabilityLabel.endsWith(`(n=${n})`));
+  }
+});

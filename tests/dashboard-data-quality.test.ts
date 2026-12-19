@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { computeDashboardDataQuality } from "../lib/dashboard-data-quality.ts";
+import { computeDashboardDataQuality, isCollectionIncomplete } from "../lib/dashboard-data-quality.ts";
 
 const range = {
   start: new Date("2026-05-01T00:00:00.000Z"),
@@ -88,4 +88,16 @@ test("un succès récent ne masque pas un compte ancien du même réseau", () =>
   assert.equal(quality.staleSync, true);
   assert.deepEqual(quality.accountQuality.map(a => [a.freshness, a.coverage, a.status]),
     [["fresh", 25, "success"], ["stale", 0, "failed"], ["missing", 0, "idle"]]);
+});
+
+test("une collecte récente ne masque pas un compte partiel", () => {
+  const finished_at = new Date().toISOString();
+  for (const status of ["success", "failed", "partial"] as const) {
+    const quality = computeDashboardDataQuality({
+      range, perPlatform: [], lastSync: { status: "success", finished_at },
+      accounts: [{ id: "a", platform: "instagram", last_sync_at: finished_at, sync_logs: [{ status, finished_at }] }],
+      metrics: [1, 2, 3, 4].map(day => ({ date: `2026-05-0${day}`, platform: "instagram", views: 0 })),
+    });
+    assert.equal(isCollectionIncomplete(quality), status !== "success");
+  }
 });

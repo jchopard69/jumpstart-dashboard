@@ -30,3 +30,9 @@ export function assessContentPerformance(posts: ReviewPost[], now = Date.now()):
     return [post.id, { kind, baseline, difference, peers: peers.length }];
   }));
 }
+
+export function describeSample(sampleSize: number) {
+  const reliability = sampleSize < 5 ? "low" : sampleSize < 15 ? "medium" : "high";
+  const labels = { low: "faible", medium: "modéré", high: "fiable" };
+  return { sampleSize, reliability, reliabilityLabel: `Échantillon ${labels[reliability]} (n=${sampleSize})` } as const;
+}

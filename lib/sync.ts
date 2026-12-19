@@ -1,3 +1,5 @@
+import { hasDailyGaps } from "./daily-series";
+import { computeDashboardDataQuality, isCollectionIncomplete } from "./dashboard-data-quality";
 import { emptyResult, upsertPosts } from "./sync-account";
 import { errorMessage } from "./sync-errors";
 import type { SyncAttempt, SyncJob } from "./sync-jobs";
@@ -474,11 +476,12 @@ export async function afterSync(tenantId: string, supabase: Service, accountIds?
       const periodDays = 30;
       const end = new Date();
       const start = new Date(end);
-      start.setDate(start.getDate() - periodDays);
+      start.setUTCHours(0, 0, 0, 0);
+      start.setUTCDate(start.getUTCDate() - periodDays + 1);
       const prevStart = new Date(start);
-      prevStart.setDate(prevStart.getDate() - periodDays);
+      prevStart.setUTCDate(prevStart.getUTCDate() - periodDays);
 
-      const [{ data: currentMetrics }, { data: prevMetrics }, currentPostsResult, prevPostsResult] = await Promise.all([
+      const [{ data: currentMetrics }, { data: prevMetrics }, currentPostsResult, prevPostsResult, accountsResult] = await Promise.all([
         supabase.from("social_daily_metrics")
           .select("followers,impressions,reach,engagements,views,posts_count,social_account_id,date")
           .eq("tenant_id", tenantId)
@@ -499,7 +502,26 @@ export async function afterSync(tenantId: string, supabase: Service, accountIds?
           .eq("tenant_id", tenantId)
           .gte("posted_at", prevStart.toISOString())
           .lt("posted_at", start.toISOString()),
+        supabase.from("social_accounts")
+          .select("id,platform,last_sync_at,sync_logs(status,finished_at,started_at)")
+          .eq("tenant_id", tenantId)
+          .order("started_at", { referencedTable: "sync_logs", ascending: false })
+          .limit(1, { referencedTable: "sync_logs" }),
       ]);
+
+      const accounts = accountsResult.data ?? [];
+      const rows = [...(prevMetrics ?? []), ...(currentMetrics ?? [])];
+      const platforms = new Map(accounts.map(a => [a.id, a.platform]));
+      // Les dates des lignes sont en UTC, le calcul de couverture utilise le calendrier local.
+      const calendarDay = (date: Date) => new Date(date.toISOString().slice(0, 10) + "T12:00:00");
+      const dataQuality = {
+        ...computeDashboardDataQuality({
+          accounts, range: { start: calendarDay(prevStart), end: calendarDay(end) }, perPlatform: [], lastSync: null,
+          metrics: rows.map(row => ({ ...row, platform: platforms.get(row.social_account_id) })),
+        }),
+        incomplete: currentPostsResult.count == null || prevPostsResult.count == null ||
+          accounts.some(account => hasDailyGaps(rows.filter(row => row.social_account_id === account.id), periodDays * 2)),
+      };
 
       const sumMetrics = (rows: typeof currentMetrics) => {
         if (!rows?.length) return { followers: 0, views: 0, reach: 0, engagements: 0 };
@@ -535,7 +557,7 @@ export async function afterSync(tenantId: string, supabase: Service, accountIds?
       const today = new Date().toISOString().slice(0, 10);
       const { data: previousScoreSnapshot } = await supabase
         .from("score_snapshots")
-        .select("global_score,grade,snapshot_date")
+        .select("global_score,grade,snapshot_date,sub_scores,period_days")
         .eq("tenant_id", tenantId)
         .lt("snapshot_date", today)
         .order("snapshot_date", { ascending: false })
@@ -557,13 +579,16 @@ export async function afterSync(tenantId: string, supabase: Service, accountIds?
       });
 
       const metricDropAlert = buildMetricDropAlert({
+        dataQuality,
         current: {
+          postsCount: currentPostsResult.count ?? undefined,
           followers: current.followers,
           views: current.views,
           reach: current.reach,
           engagements: current.engagements,
         },
         previous: {
+          postsCount: prevPostsResult.count ?? undefined,
           followers: prev.followers,
           views: prev.views,
           reach: prev.reach,
@@ -572,19 +597,20 @@ export async function afterSync(tenantId: string, supabase: Service, accountIds?
       });
 
       const scoreDropAlert = buildScoreDropAlert({
+        dataQuality,
         currentScore: score.global,
-        previousScore: previousScoreSnapshot?.global_score ?? null,
+        previousScore: previousScoreSnapshot?.sub_scores?.[0]?.version === score.version &&
+          previousScoreSnapshot?.period_days === periodDays ? previousScoreSnapshot.global_score : null,
         currentGrade: score.grade,
         previousGrade: previousScoreSnapshot?.grade ?? null,
       });
 
-      await saveScoreSnapshot(tenantId, score, periodDays);
-      console.log(`[sync] Score snapshot saved for ${tenantId}: ${score.global}/100 (${score.grade})`);
+      if (!isCollectionIncomplete(dataQuality)) await saveScoreSnapshot(tenantId, score, periodDays);
 
       if (metricDropAlert) {
         await createTenantNotification({
           tenantId,
-          type: "metric_drop",
+          type: metricDropAlert.metadata.type === "data_quality" ? "info" : "metric_drop",
           title: metricDropAlert.title,
           message: metricDropAlert.message,
           metadata: metricDropAlert.metadata,

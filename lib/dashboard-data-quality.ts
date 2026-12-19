@@ -153,9 +153,9 @@ export function computeDashboardDataQuality(params: {
     ? Math.round(platformQuality.reduce((sum, item) => sum + item.coverage, 0) / platformQuality.length)
     : 0;
 
-  const staleSync = params.accounts.some(a => "sync_logs" in a || "last_sync_at" in a)
+  const staleSync = (params.lastSync != null && params.lastSync.status !== "success") || (params.accounts.some(a => "sync_logs" in a || "last_sync_at" in a)
     ? accountQuality.some(a => a.freshness !== "fresh" || a.status !== "success")
-    : globalStale;
+    : globalStale);
   const actions: string[] = [];
   if (staleSync) {
     actions.push("Relancer une synchronisation pour rafraîchir les chiffres avant l'analyse client.");
@@ -176,4 +176,22 @@ export function computeDashboardDataQuality(params: {
     platformQuality,
     actions: actions.slice(0, 4),
   };
+}
+
+export type AlertDataQuality = Partial<DashboardDataQuality> & {
+  coverage?: number;
+  freshness?: AccountQuality["freshness"];
+  status?: AccountQuality["status"];
+  incomplete?: boolean;
+};
+
+export function isCollectionIncomplete(quality?: AlertDataQuality): boolean {
+  if (!quality) return false;
+  return Boolean(quality.incomplete || quality.staleSync ||
+    (quality.overallCoverage ?? 100) < 100 || (quality.coverage ?? 100) < 100 ||
+    (quality.status && quality.status !== "success") ||
+    (quality.freshness && quality.freshness !== "fresh") ||
+    quality.platformQuality?.some(p => p.status !== "good" || p.coverage < 100 ||
+      (p.observedAccountDays ?? Infinity) < (p.expectedAccountDays ?? 0)) ||
+    quality.accountQuality?.some(a => isCollectionIncomplete(a) || a.coveredDays < (quality.expectedDays ?? 0)));
 }
