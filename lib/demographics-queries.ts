@@ -25,17 +25,20 @@ export type DemographicsData = {
 };
 
 export async function fetchDemographics(
-  tenantId: string
+  tenantId: string,
+  supabase = createSupabaseServiceClient(),
+  accountIds?: string[]
 ): Promise<DemographicsData> {
-  const supabase = createSupabaseServiceClient();
 
-  const { data, error } = await supabase
+  const query = supabase
     .from("audience_demographics")
     .select(
       "dimension,value,percentage,count,platform,fetched_at"
     )
     .eq("tenant_id", tenantId)
     .order("percentage", { ascending: false });
+  if (accountIds) query.in("social_account_id", accountIds);
+  const { data, error } = await query;
 
   if (error) {
     console.error("[demographics] Failed to fetch demographics", {

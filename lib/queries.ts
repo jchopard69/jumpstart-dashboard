@@ -14,6 +14,7 @@ import {
 import type { Platform } from "@/lib/types";
 
 export async function fetchDashboardData(params: {
+  client?: ReturnType<typeof createSupabaseServerClient>;
   preset: any;
   from?: string;
   to?: string;
@@ -24,10 +25,11 @@ export async function fetchDashboardData(params: {
   tenantId?: string;
 }) {
   const isAdminTenantContext = params.profile.role === "agency_admin" && Boolean(params.tenantId);
-  const supabase = isAdminTenantContext
+  const supabase = params.client ?? (isAdminTenantContext
     ? createSupabaseServiceClient()
-    : createSupabaseServerClient();
+    : createSupabaseServerClient());
   const tenantId = await resolveActiveTenantId(params.profile as any, params.tenantId);
+  if (params.client && params.tenantId !== tenantId) throw new Error("Espace non autorisé.");
   if (!tenantId) {
     throw new Error("Aucun workspace selectionne.");
   }
@@ -586,14 +588,16 @@ export async function fetchDashboardData(params: {
 }
 
 export async function fetchDashboardAccounts(params: {
+  client?: ReturnType<typeof createSupabaseServerClient>;
   profile: { id?: string; tenant_id: string | null; role?: string | null };
   tenantId?: string;
 }) {
   const isAdminTenantContext = params.profile.role === "agency_admin" && Boolean(params.tenantId);
-  const supabase = isAdminTenantContext
+  const supabase = params.client ?? (isAdminTenantContext
     ? createSupabaseServiceClient()
-    : createSupabaseServerClient();
+    : createSupabaseServerClient());
   const tenantId = await resolveActiveTenantId(params.profile as any, params.tenantId);
+  if (params.client && params.tenantId !== tenantId) throw new Error("Espace non autorisé.");
   if (!tenantId) {
     throw new Error("Aucun workspace selectionne.");
   }
