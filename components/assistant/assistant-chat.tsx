@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import type { Answer, AssistantRequest, Evidence } from "@/lib/assistant/schema";
+import { answerDeterministically, type DeterministicBrief } from "@/lib/assistant/deterministic-brief";
 import { Button } from "@/components/ui/button";
 import { EvidenceCards } from "./evidence-cards";
 
-type Turn = Answer & { question: string; evidence: Evidence[]; remaining: number; conversationId?: string };
+type Turn = Answer & { question: string; evidence: Evidence[]; remaining?: number; conversationId?: string };
 const prompts = [
   "Pourquoi certaines publications ont-elles mieux fonctionné ?",
   "Quels formats tester pour susciter plus d’interactions ?",
@@ -13,7 +14,7 @@ const prompts = [
   "Prépare une synthèse à partager avec mon équipe."
 ];
 
-export function AssistantChat({ scope }: { scope: Omit<AssistantRequest, "question" | "conversationId"> }) {
+export function AssistantChat({ scope, deterministicBrief, aiConfigured }: { deterministicBrief: DeterministicBrief; aiConfigured: boolean; scope: Omit<AssistantRequest, "question" | "conversationId"> }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
@@ -24,6 +25,12 @@ export function AssistantChat({ scope }: { scope: Omit<AssistantRequest, "questi
   async function ask(text: string) {
     if (busy || !text.trim()) return;
     setError("");
+    if (!aiConfigured) {
+      const answer = answerDeterministically(text, deterministicBrief);
+      setTurns(prev => [...prev, { ...answer, question: text }]);
+      setQuestion("");
+      return;
+    }
     setQuestion(text);
     setBusy(true);
     try {
@@ -46,6 +53,18 @@ export function AssistantChat({ scope }: { scope: Omit<AssistantRequest, "questi
     } catch { setError("La copie est indisponible dans ce navigateur."); }
   }
   return <div className="space-y-5">
+    {!aiConfigured && <aside className="rounded-xl bg-muted p-4 text-sm">Mode analytique local actif : synthèse générée directement depuis vos données vérifiées. Ajoutez une clé API (Mistral, Gemini, OpenAI ou Anthropic) pour activer les questions libres.</aside>}
+    <section className="space-y-4 rounded-2xl border bg-card p-5 shadow-soft">
+      <h2 className="text-xl font-semibold">{deterministicBrief.summary}</h2>
+      <p className="whitespace-pre-line">{deterministicBrief.overview}</p>
+      {deterministicBrief.score && <p className="font-semibold">{deterministicBrief.score}</p>}
+      <p className="whitespace-pre-line">{deterministicBrief.dna}</p>
+      <h3 className="font-semibold">{deterministicBrief.top}</h3>
+      <EvidenceCards cards={deterministicBrief.evidence} />
+      {deterministicBrief.limitations.map((item, i) => <p key={i} className="rounded-xl bg-muted p-3 text-sm">{item}</p>)}
+      <h3 className="font-semibold">Actions prioritaires</h3>
+      <ol className="list-decimal space-y-2 pl-5">{deterministicBrief.recommendations.map(item => <li key={item}>{item}</li>)}</ol>
+    </section>
     <div className="grid gap-3 sm:grid-cols-2">
       {prompts.map(prompt => <Button variant="outline" className="h-auto justify-start p-4 text-left" key={prompt}
         disabled={busy} onClick={() => ask(prompt)}>{prompt}</Button>)}
@@ -73,7 +92,7 @@ export function AssistantChat({ scope }: { scope: Omit<AssistantRequest, "questi
         placeholder="Que puis-je améliorer sur mes prochaines publications ?" maxLength={1000} value={question}
         disabled={busy} onChange={event => setQuestion(event.target.value)} />
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-muted-foreground">{last ? "Questions restantes aujourd’hui : " + last.remaining : question.length + " / 1 000"}</span>
+        <span className="text-xs text-muted-foreground">{aiConfigured && last ? "Questions restantes aujourd’hui : " + last.remaining : question.length + " / 1 000"}</span>
         <Button disabled={busy || !question.trim()}>{busy ? "Analyse en cours…" : "Envoyer"}</Button>
       </div>
     </form>

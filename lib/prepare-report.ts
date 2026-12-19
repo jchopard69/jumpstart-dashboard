@@ -57,7 +57,7 @@ export async function prepareReport({ data, accounts, tenantName, watermark, acc
   };
   const jumpStartScore = computeJumpStartScore(scoreInput);
 
-  const pdfSummary = monthlyReading(channels).join(' ');
+  const pdfSummary = monthlyReading(channels)[0];
   const dataQuality = computeDashboardDataQuality({
     range: data.range,
     accounts: accounts.filter(account => data.perPlatform.some(item => item.platform === account.platform) &&
@@ -74,6 +74,7 @@ export async function prepareReport({ data, accounts, tenantName, watermark, acc
 
   const documentProps: PdfDocumentProps = {
     tenantName,
+    accountNamesById: Object.fromEntries(accounts.map(a => [a.id, a.account_name ?? a.platform])),
     contentObservatory: buildContentObservatory(data.posts.map(normalizeReviewPost)),
     strategicSignals: buildStrategicReading(data.posts.map(normalizeReviewPost)),
     bestTimes: analyzeAccountBestTimes(data.posts,accounts.filter(a=>!accountId||accountId==='all'||a.id===accountId)),

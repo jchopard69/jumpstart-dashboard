@@ -3,7 +3,10 @@ import { redirect } from "next/navigation";
 import { getUserTenants } from "@/lib/auth";
 import { authorize } from "@/lib/assistant/access";
 import { filters, requestSchema } from "@/lib/assistant/schema";
-import { fetchDashboardAccounts } from "@/lib/queries";
+import { buildContext } from "@/lib/assistant/context";
+import { selectProvider } from "@/lib/assistant/provider";
+import { buildDeterministicBrief } from "@/lib/assistant/deterministic-brief";
+import { fetchDashboardData, fetchDashboardAccounts } from "@/lib/queries";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { resolveDateRange, toIsoDate } from "@/lib/date";
 import { AssistantChat } from "@/components/assistant/assistant-chat";
@@ -22,6 +25,14 @@ export default async function IntelligencePage({ searchParams }: { searchParams:
     return <p>La période ou le compte sélectionné est invalide.</p>;
   const range = resolveDateRange(selected.preset, selected.from, selected.to);
   const scope = { ...selected, tenantId };
+  const filtered = accounts.filter(a => (selected.platform === "all" || a.platform === selected.platform) &&
+    (selected.accountId === "all" || a.id === selected.accountId));
+  const aiConfigured = process.env.AI_ASSISTANT_ENABLED === "true" && selectProvider() !== null;
+  const dashboard = filtered.length ? await fetchDashboardData({
+    ...scope, client, profile, socialAccountId: selected.accountId,
+    platforms: Array.from(new Set(filtered.map(a => a.platform)))
+  }) : null;
+  const deterministicBrief = dashboard && buildDeterministicBrief(buildContext(dashboard, filtered, null, null));
   return <main className="mx-auto max-w-3xl space-y-6 py-6">
     <header className="review-header">
       <p className="review-eyebrow">JumpStart Studio / {name}</p>
@@ -49,6 +60,6 @@ export default async function IntelligencePage({ searchParams }: { searchParams:
       <button className="rounded-xl border p-2">Appliquer</button>
     </form>
 
-    {accounts.length ? <AssistantChat key={JSON.stringify(scope)} scope={scope} /> : <p>Aucun compte connecté.</p>}
+    {deterministicBrief ? <AssistantChat deterministicBrief={deterministicBrief} aiConfigured={aiConfigured} key={JSON.stringify(scope)} scope={scope} /> : <p>Aucun compte connecté pour cette sélection.</p>}
   </main>;
 }

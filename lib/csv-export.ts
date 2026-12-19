@@ -89,18 +89,23 @@ function getAutomatedRecommendation(row: CsvMetricRow, coverage: number): string
 }
 
 export function toCsv(rows: Array<Record<string, unknown>>) {
-  if (!rows.length) return "";
+  if (!rows.length) return "\uFEFF";
   const headers = Object.keys(rows[0]);
   const escape = (value: unknown) => {
-    const stringValue = String(value ?? "");
-    if (stringValue.includes(",") || stringValue.includes("\n") || stringValue.includes('"')) {
+    if (typeof value === "number") return Number.isFinite(value) ? String(value) : "";
+    let stringValue = String(value ?? "");
+    if (/^(null|undefined|NaN)$/i.test(stringValue.trim())) return "";
+    if (/^\s*[=+@-]/.test(stringValue) && !/^-\d+(?:[.,]\d+)?$/.test(stringValue)) {
+      stringValue = "'" + stringValue;
+    }
+    if (stringValue.includes("\r") || stringValue.includes(",") || stringValue.includes("\n") || stringValue.includes('"')) {
       return `"${stringValue.replace(/"/g, '""')}"`;
     }
     return stringValue;
   };
-  const headerLine = headers.join(",");
+  const headerLine = headers.map(escape).join(",");
   const lines = rows.map((row) => headers.map((header) => escape(row[header])).join(","));
-  return [headerLine, ...lines].join("\n");
+  return "\uFEFF" + [headerLine, ...lines].join("\n");
 }
 
 export function buildMetricCsvRows(params: {

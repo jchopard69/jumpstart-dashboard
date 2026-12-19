@@ -85,6 +85,7 @@ type ContentDnaPattern = {
 export type PdfDocumentProps = {
   tenantName: string;
   strategicSignals?: StrategicSignal[];
+  accountNamesById?: Record<string, string>;
   contentObservatory?: ContentObservatory;
   bestTimes?: BestTimeData[];
   rangeLabel: string;
@@ -98,6 +99,8 @@ export type PdfDocumentProps = {
   shoots: ShootSummary[];
   documents: DocumentSummary[];
   score?: {
+    strength?: { label: string };
+    primaryLever?: { label: string; weight: number; contribution: number };
     global: number;
     grade: string;
     subScores: Array<{ label: string; value: number }>;
@@ -182,11 +185,6 @@ function Heading({ kicker, title, subtitle }: { kicker: string; title: string; s
 function Metric({ label, value, hint, suffix, wide = false }: { label: string; value: number | null; hint?: string; suffix?: string; wide?: boolean }) {
   return <View style={[styles.metric, wide ? {width:"50%",paddingVertical:12} : {}]} wrap={false}><Text style={styles.small}>{clean(label)}</Text><Text style={styles.metricValue}>{number(value, suffix ? 1 : 0)}{value != null && suffix ? suffix : ""}</Text>{hint && <Text style={[styles.small, { marginTop: 5 }]}>{clean(hint)}</Text>}</View>;
 }
-function getPlatformNotes(platform: string): string {
-  if (platform === "tiktok") return "TikTok : les statistiques de vidéos sont cumulées et rattachées à leur date de publication. La portée stockée est une approximation issue des vues, pas une audience unique. L'historique d'abonnés peut reprendre le stock actuel ; il ne prouve pas la croissance passée.";
-  if (platform === "youtube") return "YouTube : les relevés quotidiens dépendent de l'accès Analytics. Les statistiques de vidéos peuvent être des cumuls de la Data API lorsque cet accès manque. La portée unique n'est pas fournie dans ce rapport.";
-  return "Les chiffres sont issus des relevés synchronisés. La portée est cumulée par jour et compte : elle n'est pas une audience unique sur la période. Les résultats des publications correspondent aux cumuls disponibles à la collecte.";
-}
 function PlatformStats({ platform }: { platform: PlatformSummary }) {
   const values = platform.totals;
   const previous = platform.prevTotals;
@@ -242,7 +240,12 @@ export function PdfDocument(props: PdfDocumentProps) {
       <Text style={styles.h2}>Les résultats par réseau</Text>
       <View style={styles.tableHeader}><Text style={styles.firstCell}>Réseau</Text><Text style={styles.cell}>Vues*</Text><Text style={styles.cell}>Interactions</Text><Text style={styles.cell}>Publications</Text></View>
       {props.platforms.map(platform=><View style={styles.tableRow} wrap={false} key={platform.platform}><Text style={styles.firstCell}>{platformName(platform.platform)}</Text><Text style={styles.cell}>{platform.hasCurrentMetrics===false || platform.available?.views===false || platform.measured?.views===false ? "N/D":number(platform.totals.views)}</Text><Text style={styles.cell}>{platform.hasCurrentMetrics===false || platform.measured?.engagements===false ? "N/D":number(platform.totals.engagements)}</Text><Text style={styles.cell}>{number(platform.totals.posts_count)}</Text></View>)}
-      <View style={styles.note}><Text style={styles.small}>* Les définitions de visibilité diffèrent selon le réseau. Vues et impressions ne représentent pas des personnes uniques. N/D : donnée indisponible. Les comparaisons non exploitables sont signalées.</Text><Text style={[styles.small,{marginTop:5}]}>Couverture des relevés : {number(props.dataQuality?.overallCoverage)}% · {props.postsAnalyzed ?? props.posts.length} publications collectées. Tous les résultats du mois sont inclus ; seules les illustrations sont limitées au top 5.</Text></View>
+      {props.score && <View style={styles.note}>
+        <Text style={styles.h3}>JumpStart Score v2 · {props.score.global}/100</Text>
+        <Text style={styles.body}>{props.score.strength && `Point fort : ${props.score.strength.label}`}
+          {props.score.primaryLever && props.score.primaryLever.weight > props.score.primaryLever.contribution && ` · Levier prioritaire : ${props.score.primaryLever.label}`}</Text>
+      </View>}
+      <Text style={styles.small}>* Vues ou impressions selon le réseau. N/D : donnée indisponible.</Text>
     </ReportPage>
     {props.platforms.map(platform=>{
       const quality=props.dataQuality?.platformQuality.find(item=>item.platform===platform.platform);
@@ -253,12 +256,20 @@ export function PdfDocument(props: PdfDocumentProps) {
           <Text style={styles.small}>{clean(props.rangeLabel)} · Comparaison : {clean(props.prevRangeLabel)}</Text>
           <PlatformStats platform={platform}/>
           <DailyTrend metrics={(props.metrics ?? []).filter(row=>row.platform===platform.platform)} platform={platform}/>
-          <View style={styles.note}><Text style={styles.small}>{quality?`Couverture : ${quality.coverage}%. `:""}{clean(getPlatformNotes(platform.platform))}</Text></View>
+          {props.contentObservatory?.filter(group => group.platform === platform.platform).map(group => {
+            const formats = group.formats.filter(f => f.engagements.median != null).slice(0, 3);
+            if (!formats.length) return null;
+            return <View key={group.key} style={styles.note} wrap={false}>
+              <Text style={styles.h3}>Content DNA · {props.accountNamesById?.[group.accountId] ?? platformName(platform.platform)}</Text>
+              {formats.map(f => <Text style={styles.body} key={f.format}>{f.format} · {number(f.engagements.median, 1)} interactions médianes · n = {f.engagements.count}</Text>)}
+            </View>;
+          })}
+          {quality && <Text style={styles.small}>Couverture : {quality.coverage}%</Text>}
         </ReportPage>
         <ReportPage props={props}>
           <Heading kicker={platformName(platform.platform)} title="Top 5 des contenus" subtitle="Les publications les plus vues du mois"/>
           <PostList posts={posts}/>
-          <View style={styles.note}><Text style={styles.small}>Classement par vues ; à défaut sur ce réseau, par la mesure de visibilité indiquée. Les contenus sans cette mesure sont exclus. Cumuls disponibles à la collecte : l’âge et une éventuelle promotion peuvent influencer les résultats.</Text></View>
+          <View style={styles.note}><Text style={styles.small}>Visibilité cumulée à la collecte.</Text></View>
         </ReportPage>
       </React.Fragment>;
     })}

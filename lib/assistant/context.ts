@@ -18,7 +18,7 @@ export function cleanCaption(value: string) {
   return text.slice(0, 200);
 }
 
-export function buildContext(data: Dashboard, accounts: Accounts, audience: DemographicsData, strategy: Record<string, string | null> | null) {
+export function buildContext(data: Dashboard, accounts: Accounts, audience: DemographicsData | null, strategy: Record<string, string | null> | null) {
   const evidence: (Evidence & { facts?: unknown })[] = [];
   const qualityFor = (previous: boolean) => computeDashboardDataQuality({
     accounts, range: previous ? data.prevRange : data.range, metrics: previous ? data.prevMetrics : data.metrics,
@@ -98,7 +98,7 @@ export function buildContext(data: Dashboard, accounts: Accounts, audience: Demo
     });
   }
   const dimensions = { age: "Âge", gender: "Genre", country: "Pays", city: "Ville", industry: "Secteur", function: "Fonction", seniority: "Ancienneté" };
-  for (const key of ["age", "gender", "country", "city", "industry", "function", "seniority"] as const) {
+  if (audience) for (const key of ["age", "gender", "country", "city", "industry", "function", "seniority"] as const) {
     const facts = audience[key].slice(0, 3);
     if (facts.length) evidence.push({
       id: "audience:" + key, title: "Audience · " + dimensions[key],
