@@ -1,3 +1,5 @@
+import { buildCreativeIntelligence } from "@/lib/creative-intelligence";
+import { CreativeIntelligencePanel } from "@/components/intelligence/creative-intelligence-panel";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getUserTenants } from "@/lib/auth";
@@ -33,6 +35,7 @@ export default async function IntelligencePage({ searchParams }: { searchParams:
     platforms: Array.from(new Set(filtered.map(a => a.platform)))
   }) : null;
   const deterministicBrief = dashboard && buildDeterministicBrief(buildContext(dashboard, filtered, null, null));
+  const creativeIntelligence = dashboard && buildCreativeIntelligence(dashboard.posts);
   return <main className="mx-auto max-w-3xl space-y-6 py-6">
     <header className="review-header">
       <p className="review-eyebrow">JumpStart Studio / {name}</p>
@@ -61,5 +64,6 @@ export default async function IntelligencePage({ searchParams }: { searchParams:
     </form>
 
     {deterministicBrief ? <AssistantChat deterministicBrief={deterministicBrief} aiConfigured={aiConfigured} key={JSON.stringify(scope)} scope={scope} /> : <p>Aucun compte connecté pour cette sélection.</p>}
+    {creativeIntelligence && <CreativeIntelligencePanel data={creativeIntelligence} />}
   </main>;
 }
