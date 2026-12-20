@@ -1,3 +1,5 @@
+import { rankPdfPosts } from "../lib/pdf-ranking";
+import { pathToFileURL } from "node:url";
 import { buildContentObservatory } from "../lib/content-observatory";
 import { buildStrategicReading } from "../lib/strategic-reading";
 import { normalizeReviewPost } from "../lib/monthly-review";
@@ -14,7 +16,7 @@ const metrics = platforms.flatMap((platform, account) => Array.from({ length: 31
   engagements: (account ? 20 : 45) + i * 3, posts_count: [3, 9, 15, 21, 27].includes(i) ? 1 : 0,
 })));
 const posts = platforms.flatMap(platform => [3, 9, 15, 21, 27].map((day, i) => ({
-  platform, media_type: "video", date: `${String(day + 1).padStart(2, "0")}/08/2026`,
+  platform, posted_at: `2026-08-${String(day + 1).padStart(2, "0")}`, media_type: "video", date: `${String(day + 1).padStart(2, "0")}/08/2026`,
   caption: ["Dans les coulisses du studio : une idée devient une création.", "Trois questions avant de démarrer un projet.", "Portrait d’équipe : une journée au studio.", "Du premier croquis au résultat final.", "Les rencontres de ce mois-ci."][i],
   metrics: { views: 3000 + i * 200, engagements: i === 4 ? 240 : 90 + i * 10 },
 })));
@@ -37,7 +39,7 @@ const currentTotals = sumTotals();
 const previousTotals = sumTotals(true);
 const sample: PdfDocumentProps = {
   contentObservatory: buildContentObservatory(posts.map((p,i)=>normalizeReviewPost({id:String(i),platform:p.platform,social_account_id:p.platform,media_type:p.media_type,posted_at:`2026-08-${String(i%5*6+4).padStart(2,"0")}T10:00:00Z`,metrics:p.metrics}))),
-  tenantName: "Atelier Horizon — exemple fictif",
+  tenantName: "Atelier Horizon - exemple fictif",
   strategicSignals:buildStrategicReading(posts.map((p,i)=>normalizeReviewPost({...p,id:String(i),social_account_id:p.platform,posted_at:"2026-08-01T08:00:00Z"}))),
   rangeLabel: "01/08/2026 - 31/08/2026",
   prevRangeLabel: "01/07/2026 - 31/07/2026",
@@ -51,8 +53,9 @@ const sample: PdfDocumentProps = {
   score: { global: 76, grade: "B+", summary: "Indice interne de démonstration.", subScores: [{ label: "Croissance", value: 79 }, { label: "Portée", value: 84 }, { label: "Engagement", value: 69 }, { label: "Régularité", value: 75 }, { label: "Momentum", value: 60 }] },
   executiveSummary: "L'audience et les interactions progressent dans cet exemple fictif. Les chapitres suivants permettent d'examiner les contributions de chaque canal et les contenus à étudier pour le prochain cycle.",
   postsAnalyzed: posts.length,
-  posts: [...posts].sort((a, b) => b.metrics.engagements / b.metrics.views - a.metrics.engagements / a.metrics.views).map(post => ({ platform: post.platform, date: post.date, caption: post.caption,
-    visibility: { label: "Vues" as const, value: post.metrics.views }, engagements: post.metrics.engagements,
+  posts: platforms.flatMap(platform => rankPdfPosts(posts.filter(post => post.platform === platform), 5)).map(({post, visibility}) => ({
+    platform: post.platform, date: post.date, caption: post.caption,
+    visibility, engagements: post.metrics.engagements,
     details: [{label:'Portée',value:Math.round(post.metrics.views * .7)},{label:'Spectateurs uniques',value:2400},{label:'J’aime',value:76},{label:'Commentaires',value:14},{label:'Partages',value:8},{label:'Enregistrements',value:12}],
     engagementRate: post.metrics.engagements / post.metrics.views * 100 })),
   metrics,
@@ -60,12 +63,17 @@ const sample: PdfDocumentProps = {
   editorialRoadmap: buildEditorialRoadmap(posts, 100),
   dataQuality: { overallCoverage: 100, expectedDays: 31, staleSync: false, actions: [], platformQuality: platforms.map(platform => ({ platform: platform as "instagram" | "linkedin", accounts: 1, coveredDays: 31, expectedDays: 31, coverage: 100, status: "good", missingMetrics: [] })) },
 };
-await mkdir("output/pdf", { recursive: true });
-await writeFile("output/pdf/rapport-mensuel-jumpstart-exemple.pdf", await renderToBuffer(PdfDocument(sample)));
-console.log("Exemple PDF créé avec des données explicitement fictives.");
 // Stress fixtures exercise page breaks independently of API/network availability.
 const longCaption = 'Une réalisation détaillée, ses contraintes, les étapes et les enseignements pour le client. '.repeat(12);
-const highVolume = {...sample, tenantName:'Exemple fictif — activité importante', strategicSignals:sample.strategicSignals?.map(signal=>({...signal, observation:signal.observation+' Les compteurs restent descriptifs.', steps:signal.steps?.map(step=>step+' Préparer les éléments avec l’équipe avant la production.')})), posts:Array.from({length:60},(_,i)=>({...sample.posts[i%sample.posts.length],caption:longCaption})),postsAnalyzed:60};
-await writeFile('output/pdf/rapport-verification-volume.pdf',await renderToBuffer(PdfDocument(highVolume)));
-const sparse = {...sample,dataQuality:{...sample.dataQuality!,overallCoverage:0,platformQuality:sample.dataQuality!.platformQuality.map(q=>({...q,coverage:0,coveredDays:0,status:'missing' as const}))},tenantName:'Exemple fictif — collecte incomplète',score:undefined,strategicSignals:[],contentObservatory:[],posts:[],postsAnalyzed:0,metrics:[],kpis:sample.kpis.map(k=>({...k,value:null,delta:null})),platforms:sample.platforms.map(p=>({...p,hasCurrentMetrics:false,hasPreviousMetrics:false,totals:{...p.totals,posts_count:0},prevTotals:{...(p.prevTotals??p.totals),posts_count:0}})),executiveSummary:'Données insuffisantes pour comparer les résultats. Aucun résultat ne peut être déduit de cette absence de collecte.'};
-await writeFile('output/pdf/rapport-verification-incomplet.pdf',await renderToBuffer(PdfDocument(sparse)));
+const highVolume = {...sample, tenantName:'Exemple fictif - activité importante', strategicSignals:sample.strategicSignals?.map(signal=>({...signal, observation:signal.observation+' Les compteurs restent descriptifs.', steps:signal.steps?.map(step=>step+' Préparer les éléments avec l’équipe avant la production.')})), posts:Array.from({length:60},(_,i)=>({...sample.posts[i%sample.posts.length],caption:longCaption})),postsAnalyzed:60};
+const sparse = {...sample,dataQuality:{...sample.dataQuality!,overallCoverage:0,platformQuality:sample.dataQuality!.platformQuality.map(q=>({...q,coverage:0,coveredDays:0,status:'missing' as const}))},tenantName:'Exemple fictif - collecte incomplète',score:undefined,strategicSignals:[],contentObservatory:[],posts:[],postsAnalyzed:0,metrics:[],kpis:sample.kpis.map(k=>({...k,value:null,delta:null})),platforms:sample.platforms.map(p=>({...p,hasCurrentMetrics:false,hasPreviousMetrics:false,totals:{...p.totals,posts_count:0},prevTotals:{...(p.prevTotals??p.totals),posts_count:0}})),executiveSummary:'Données insuffisantes pour comparer les résultats. Aucun résultat ne peut être déduit de cette absence de collecte.'};
+
+export { sample, highVolume, sparse };
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await mkdir("output/pdf", { recursive: true });
+  await writeFile("output/pdf/rapport-mensuel-jumpstart-exemple.pdf", await renderToBuffer(PdfDocument(sample)));
+  console.log("Exemple PDF créé avec des données explicitement fictives.");
+  await writeFile('output/pdf/rapport-verification-volume.pdf',await renderToBuffer(PdfDocument(highVolume)));
+  await writeFile('output/pdf/rapport-verification-incomplet.pdf',await renderToBuffer(PdfDocument(sparse)));
+}

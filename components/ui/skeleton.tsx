@@ -4,7 +4,7 @@ export function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivEl
   return (
     <div
       aria-hidden="true"
-      className={cn("animate-pulse rounded-xl bg-muted/60", className)}
+      className={cn("animate-pulse rounded-xl bg-muted", className)}
       {...props}
     />
   );
@@ -12,8 +12,8 @@ export function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivEl
 
 export function KpiCardSkeleton() {
   return (
-    <div className="card-surface relative overflow-hidden rounded-2xl border border-border/60 p-4">
-      <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-purple-500/30 via-violet-500/30 to-fuchsia-400/30" />
+    <div className="card-surface relative overflow-hidden rounded-2xl border border-border p-4">
+      <div className="absolute inset-x-0 top-0 h-1 bg-primary" />
       <div className="flex items-center justify-between gap-2">
         <Skeleton className="h-3 w-20" />
         <Skeleton className="h-5 w-12 rounded-full" />
@@ -29,7 +29,7 @@ export function TrendChartSkeleton() {
   const barHeights = [42, 58, 36, 64, 72, 48, 68, 54, 82, 61, 46, 70];
 
   return (
-    <div className="card-surface rounded-2xl border border-border/60 p-4">
+    <div className="card-surface rounded-2xl border border-border p-4">
       <div className="mb-2 flex items-center justify-between">
         <Skeleton className="h-4 w-24" />
       </div>
@@ -49,7 +49,7 @@ export function TrendChartSkeleton() {
 export function TableSkeleton({ rows = 5, cols = 4 }: { rows?: number; cols?: number }) {
   return (
     <div className="space-y-3">
-      <div className="flex gap-4 border-b border-border/60 pb-3">
+      <div className="flex gap-4 border-b border-border pb-3">
         {Array.from({ length: cols }).map((_, i) => (
           <Skeleton key={i} className="h-4 flex-1" />
         ))}
@@ -67,11 +67,11 @@ export function TableSkeleton({ rows = 5, cols = 4 }: { rows?: number; cols?: nu
 
 export function KanbanColumnSkeleton() {
   return (
-    <div className="rounded-2xl border border-border/60 bg-white/70 p-3">
+    <div className="rounded-2xl border border-border bg-card p-3">
       <Skeleton className="h-3 w-20 mb-3" />
       <div className="space-y-3">
         {Array.from({ length: 2 }).map((_, i) => (
-          <div key={i} className="rounded-xl border border-border/50 bg-white p-3">
+          <div key={i} className="rounded-xl border border-border bg-white p-3">
             <div className="flex items-center justify-between gap-2">
               <Skeleton className="h-4 w-32" />
               <Skeleton className="h-5 w-14 rounded-full" />
@@ -86,7 +86,7 @@ export function KanbanColumnSkeleton() {
 
 export function CardSkeleton({ className }: { className?: string }) {
   return (
-    <div className={cn("card-surface rounded-2xl border border-border/60 p-6", className)}>
+    <div className={cn("card-surface rounded-2xl border border-border p-6", className)}>
       <Skeleton className="h-5 w-40 mb-2" />
       <Skeleton className="h-4 w-60 mb-4" />
       <div className="space-y-3">

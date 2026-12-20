@@ -54,7 +54,7 @@ export function PlatformDiagnosisCard({ diagnosis }: PlatformDiagnosisCardProps)
 
   return (
     <Card className="card-surface overflow-hidden p-0 fade-in-up">
-      <div className="border-b border-border/60 bg-[linear-gradient(135deg,rgba(248,250,252,0.98),rgba(239,246,255,0.85))] p-5">
+      <div className="border-b border-border/60 bg-card p-5">
         <p className="section-label">Diagnostic canaux</p>
         <h2 className="mt-1 section-title">Lecture de l'écosystème</h2>
         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">

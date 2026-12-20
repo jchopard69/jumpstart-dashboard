@@ -22,7 +22,7 @@ const Toast = React.forwardRef<
   <ToastPrimitives.Root
     ref={ref}
     className={cn(
-      "relative flex w-full items-center justify-between rounded-md border border-border bg-card p-4 shadow-soft",
+      "relative flex w-full items-center justify-between rounded-xl border border-border bg-card text-foreground p-4 shadow-soft",
       className
     )}
     {...props}

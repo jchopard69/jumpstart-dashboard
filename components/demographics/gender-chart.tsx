@@ -22,9 +22,9 @@ const GENDER_LABELS: Record<string, string> = {
 };
 
 const GENDER_COLORS: Record<string, string> = {
-  Hommes: "#8b5cf6",
-  Femmes: "#a78bfa",
-  Autre: "#9ca3af",
+  Hommes: "#6014f2",
+  Femmes: "#8052aa",
+  Autre: "#665f70",
 };
 
 function normalizeGenderData(data: GenderEntry[]) {
@@ -39,7 +39,7 @@ function normalizeGenderData(data: GenderEntry[]) {
     .map(([name, percentage]) => ({
       name,
       value: Math.round(percentage * 10) / 10,
-      color: GENDER_COLORS[name] ?? "#9ca3af",
+      color: GENDER_COLORS[name] ?? "#665f70",
     }))
     .sort((a, b) => b.value - a.value);
 }

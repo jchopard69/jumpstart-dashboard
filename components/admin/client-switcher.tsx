@@ -102,17 +102,17 @@ export function ClientSwitcher({ clients, compact, currentTenantId }: ClientSwit
     if (!status) return null;
     const variant = status === "success" ? "success" : status === "failed" ? "danger" : "warning";
     const label = status === "success" ? "OK" : status === "failed" ? "Erreur" : "Sync...";
-    return <Badge variant={variant} className="text-[10px] px-1.5 py-0">{label}</Badge>;
+    return <Badge variant={variant} className="text-xs px-1.5 py-0">{label}</Badge>;
   };
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="relative min-w-0 max-w-full">
       <button
         onClick={() => setOpen(!open)}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label="Changer de client"
-        className={`flex items-center gap-2 rounded-xl border border-border/70 bg-white/80 px-3 py-2 text-sm font-medium text-foreground transition-all hover:border-primary/30 hover:bg-white/95 ${
+        className={`flex min-h-11 max-w-full min-w-0 items-center gap-2 rounded-xl border border-border/70 bg-white px-3 py-2 text-sm font-medium text-foreground transition-all hover:border-primary/30 hover:bg-white/95 ${
           compact ? "w-full" : ""
         }`}
       >
@@ -133,15 +133,15 @@ export function ClientSwitcher({ clients, compact, currentTenantId }: ClientSwit
               onKeyDown={handleKeyDown}
               aria-label="Rechercher un client"
               placeholder="Rechercher un client..."
-              className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+              className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
             />
-            <kbd className="hidden sm:inline-flex h-5 items-center rounded border border-border/60 bg-muted/50 px-1.5 text-[10px] font-medium text-muted-foreground">
+            <kbd className="hidden sm:inline-flex h-5 items-center rounded border border-border/60 bg-muted/50 px-1.5 text-xs font-medium text-muted-foreground">
               ESC
             </kbd>
           </div>
 
           {/* Client list */}
-          <div ref={listRef} className="max-h-[320px] overflow-y-auto py-1" role="listbox" aria-label="Clients">
+          <div ref={listRef} className="max-h-[min(320px,40dvh)] overflow-y-auto py-1" role="listbox" aria-label="Clients">
             {filtered.length === 0 ? (
               <p className="px-4 py-6 text-center text-sm text-muted-foreground">
                 Aucun client trouvé
@@ -156,16 +156,16 @@ export function ClientSwitcher({ clients, compact, currentTenantId }: ClientSwit
                   } ${!client.is_active ? "opacity-50" : ""}`}
                 >
                   <button
-                    className="flex flex-1 items-start gap-3 text-left"
+                    className="flex min-w-0 flex-1 items-start gap-3 text-left"
                     onClick={() => navigateTo(client.id, "dashboard")}
                     aria-label={`Ouvrir ${client.name}`}
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="truncate text-sm font-medium">{client.name}</span>
+                        <span className="break-words min-w-0 text-sm font-medium">{client.name}</span>
                         {getSyncBadge(client.lastSyncStatus)}
                       </div>
-                      <div className="mt-0.5 flex items-center gap-1.5">
+                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                         {client.platforms.length > 0 ? (
                           <span className="text-xs">
                             {[...new Set(client.platforms)].map((p) => PLATFORM_ICONS[p]).join(" ")}
@@ -176,7 +176,7 @@ export function ClientSwitcher({ clients, compact, currentTenantId }: ClientSwit
                         {client.lastSyncAt && (
                           <>
                             <span className="text-muted-foreground">·</span>
-                            <span className="text-[11px] text-muted-foreground">
+                            <span className="text-xs text-muted-foreground">
                               {new Date(client.lastSyncAt).toLocaleDateString("fr-FR")}
                             </span>
                           </>
@@ -184,10 +184,10 @@ export function ClientSwitcher({ clients, compact, currentTenantId }: ClientSwit
                       </div>
                     </div>
                   </button>
-                  <div className="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                  <div className="flex items-center shrink-0 gap-1 xl:opacity-0 focus-within:opacity-100 transition-opacity group-hover:opacity-100">
                     <button
                       onClick={() => navigateTo(client.id, "dashboard")}
-                      className="rounded-lg p-1.5 text-muted-foreground hover:bg-primary/5 hover:text-primary"
+                      className="grid place-items-center rounded-lg p-1.5 text-muted-foreground hover:bg-primary/5 hover:text-primary"
                       title="Dashboard"
                       aria-label={`Ouvrir le dashboard de ${client.name}`}
                     >
@@ -195,7 +195,7 @@ export function ClientSwitcher({ clients, compact, currentTenantId }: ClientSwit
                     </button>
                     <button
                       onClick={() => navigateTo(client.id, "manage")}
-                      className="rounded-lg p-1.5 text-muted-foreground hover:bg-primary/5 hover:text-primary"
+                      className="grid place-items-center rounded-lg p-1.5 text-muted-foreground hover:bg-primary/5 hover:text-primary"
                       title="Gérer"
                       aria-label={`Gérer ${client.name}`}
                     >
@@ -209,7 +209,7 @@ export function ClientSwitcher({ clients, compact, currentTenantId }: ClientSwit
 
           {/* Footer */}
           <div className="border-t border-border/50 px-4 py-2">
-            <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>{filtered.length} client{filtered.length > 1 ? "s" : ""}</span>
               <div className="flex items-center gap-2">
                 <span>↑↓ naviguer</span>

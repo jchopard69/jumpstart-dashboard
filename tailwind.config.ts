@@ -6,13 +6,15 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        deep: "#211144",
+        lavender: "#a477ff",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         card: "hsl(var(--card))",
         "card-foreground": "hsl(var(--card-foreground))",
         popover: "hsl(var(--popover))",
         "popover-foreground": "hsl(var(--popover-foreground))",
-        primary: "hsl(var(--primary))",
+        primary: "#6014f2",
         "primary-foreground": "hsl(var(--primary-foreground))",
         secondary: "hsl(var(--secondary))",
         "secondary-foreground": "hsl(var(--secondary-foreground))",
@@ -27,8 +29,8 @@ const config: Config = {
         ring: "hsl(var(--ring))"
       },
       fontFamily: {
-        display: ["'Sora'", "sans-serif"],
-        body: ["'Space Grotesk'", "sans-serif"]
+        display: ["var(--font-body)", "sans-serif"],
+        body: ["var(--font-body)", "sans-serif"]
       },
       boxShadow: {
         soft: "0 20px 60px rgba(15, 23, 42, 0.12)",

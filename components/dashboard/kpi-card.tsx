@@ -153,7 +153,7 @@ export function KpiCard({ label, value, delta, suffix, description, className, i
 
       <div className="mt-5">
         {value === null ? (
-          <p className="text-3xl font-semibold font-display text-muted-foreground/50">N/A</p>
+          <p className="text-3xl font-semibold font-display text-muted-foreground">N/A</p>
         ) : (
           <MetricNumber value={value} suffix={suffix} label={label} />
         )}
@@ -177,10 +177,10 @@ export function KpiCard({ label, value, delta, suffix, description, className, i
               className={cn(
                 "h-full rounded-full transition-all duration-700",
                 goalProgress >= 100
-                  ? "bg-[linear-gradient(90deg,#10b981,#20d6a2)]"
+                  ? "bg-emerald-700"
                   : goalProgress >= 60
-                    ? "bg-[linear-gradient(90deg,#6d4dff,#8b5cf6)]"
-                    : "bg-[linear-gradient(90deg,#f59e0b,#fbbf24)]"
+                    ? "bg-primary"
+                    : "bg-amber-700"
               )}
               style={{ width: `${Math.min(goalProgress, 100)}%` }}
             />

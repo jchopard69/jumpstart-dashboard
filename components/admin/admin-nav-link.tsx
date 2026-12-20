@@ -20,6 +20,7 @@ export function AdminNavLink({ href, children, className }: AdminNavLinkProps) {
   return (
     <Link
       href={href}
+      aria-current={isActive ? "page" : undefined}
       className={cn("nav-pill", isActive && "nav-pill-active", className)}
     >
       {children}

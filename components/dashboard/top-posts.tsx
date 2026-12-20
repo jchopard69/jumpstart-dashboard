@@ -191,7 +191,7 @@ export function TopPosts({ posts }: TopPostsProps) {
 
   return (
     <Card className="card-surface overflow-hidden p-0 fade-in-up">
-      <div className="border-b border-border/60 bg-[linear-gradient(135deg,rgba(255,255,255,0.98),rgba(240,253,248,0.88))] p-6">
+      <div className="border-b border-border/60 bg-card p-6">
       <div className="flex items-center justify-between">
         <div>
           <p className="section-label text-primary">Portefeuille créatif</p>
@@ -309,7 +309,7 @@ export function TopPosts({ posts }: TopPostsProps) {
                 )}
               >
                 {/* Rank */}
-                <span className="w-5 shrink-0 text-center text-xs font-semibold text-muted-foreground/60 tabular-nums">
+                <span className="w-5 shrink-0 text-center text-xs font-semibold text-muted-foreground tabular-nums">
                   {rankDisplay}
                 </span>
 
@@ -355,7 +355,7 @@ export function TopPosts({ posts }: TopPostsProps) {
                       <p className="text-xs tabular-nums text-muted-foreground">
                         {visibility.value > 0 ? `${formatMetric(visibility.value)} ${visibility.label.toLowerCase()}` : "-"}
                         {engagements > 0 && (
-                          <span className="ml-1 text-[10px] text-muted-foreground/70">· {formatMetric(engagements)} eng.</span>
+                          <span className="ml-1 text-[10px] text-muted-foreground">· {formatMetric(engagements)} eng.</span>
                         )}
                       </p>
                     </>
@@ -372,7 +372,7 @@ export function TopPosts({ posts }: TopPostsProps) {
                       <p className="text-xs tabular-nums text-muted-foreground">
                         {engRateLabel ? `${engRateLabel} taux` : "Taux N/A"}
                         {visibility.value > 0 && (
-                          <span className="ml-1 text-[10px] text-muted-foreground/70">· {formatMetric(visibility.value)} {visibility.label.toLowerCase()}</span>
+                          <span className="ml-1 text-[10px] text-muted-foreground">· {formatMetric(visibility.value)} {visibility.label.toLowerCase()}</span>
                         )}
                       </p>
                     </>
@@ -405,7 +405,7 @@ export function TopPosts({ posts }: TopPostsProps) {
                         <p className="text-xs tabular-nums text-muted-foreground">
                           {formatMetric(engagements)} eng.
                           {engRateLabel && (
-                            <span className="ml-1 text-[10px] text-muted-foreground/70">({engRateLabel})</span>
+                            <span className="ml-1 text-[10px] text-muted-foreground">({engRateLabel})</span>
                           )}
                         </p>
                       ) : null}
@@ -415,7 +415,7 @@ export function TopPosts({ posts }: TopPostsProps) {
 
                 {/* External link indicator */}
                 {post.url && (
-                  <span className="shrink-0 rounded-lg p-1.5 text-muted-foreground/40 opacity-0 transition-all group-hover:opacity-100">
+                  <span className="shrink-0 rounded-lg p-1.5 text-muted-foreground opacity-0 transition-all group-hover:opacity-100">
                     <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5} aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
                     </svg>

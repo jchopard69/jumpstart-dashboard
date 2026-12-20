@@ -89,7 +89,7 @@ export function AiContentIdeasCard({ tenantId, initialQuery }: AiContentIdeasCar
 
   return (
     <Card className="card-surface overflow-hidden p-0 fade-in-up">
-      <div className="border-b border-border/60 bg-[linear-gradient(135deg,rgba(255,255,255,0.98),rgba(237,233,254,0.74),rgba(240,253,248,0.82))] p-5">
+      <div className="border-b border-border/60 bg-card p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary/15 bg-white/85 text-primary shadow-sm">

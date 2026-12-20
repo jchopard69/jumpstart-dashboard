@@ -12,7 +12,7 @@ export function AudienceOpportunitiesCard({ opportunities }: AudienceOpportuniti
 
   return (
     <Card className="card-surface overflow-hidden p-0 fade-in-up">
-      <div className="border-b border-border/60 bg-gradient-to-r from-primary/10 via-white to-sky-50/80 p-6">
+      <div className="border-b border-border/60 bg-primary p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-primary/20 bg-white shadow-sm">

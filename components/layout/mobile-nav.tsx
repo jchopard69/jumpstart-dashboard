@@ -89,18 +89,18 @@ export function MobileNav({ isAdmin, signOutAction, pulse }: MobileNavProps) {
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="sm" className="xl:hidden" aria-label="Ouvrir la navigation">
+        <Button variant="ghost" size="sm" className="hover:bg-white/10 xl:hidden" aria-label="Ouvrir la navigation">
           <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5} aria-hidden="true">
             <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
           </svg>
           <span className="sr-only">Menu</span>
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className="flex w-72 flex-col bg-white/95 backdrop-blur">
+      <SheetContent side="left" className="flex w-72 flex-col bg-deep text-white">
         <SheetHeader className="text-left">
           <div className="flex items-center gap-3">
-            <Image src="/jumpstart-logo.png" alt="JumpStart Studio" width={120} height={28} priority />
-            <span className="rounded-full border border-primary/15 bg-primary/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">
+            <Image className="rounded bg-white p-1" src="/jumpstart-logo.png" alt="JumpStart Studio" width={120} height={28} priority />
+            <span className="rounded-full border border-primary/15 bg-transparent px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-lavender">
               Client
             </span>
           </div>
@@ -118,11 +118,11 @@ export function MobileNav({ isAdmin, signOutAction, pulse }: MobileNavProps) {
                 className={cn(
                   "flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-colors",
                   isActive
-                    ? "bg-primary/10 text-primary"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                    ? "bg-primary text-white"
+                    : "text-white hover:bg-white/10"
                 )}
               >
-                <span className={cn(isActive ? "text-primary" : "text-muted-foreground")}>
+                <span className={cn(isActive ? "text-white" : "text-lavender")}>
                   {item.icon}
                 </span>
                 {item.label}
@@ -137,8 +137,8 @@ export function MobileNav({ isAdmin, signOutAction, pulse }: MobileNavProps) {
               className={cn(
                 "flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-colors",
                 pathname.startsWith("/admin")
-                  ? "bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  ? "bg-primary text-white"
+                  : "text-white hover:bg-white/10"
               )}
             >
               <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>

@@ -67,10 +67,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </a>
         <div className="relative">
           <div className="relative flex min-h-screen">
-            <aside className="sticky top-0 hidden h-screen w-72 flex-col gap-6 px-6 py-8 xl:flex">
+            <aside className="jumpstart-navigation sticky top-0 hidden h-screen w-72 flex-col gap-6 px-6 py-8 xl:flex">
               <div className="jumpstart-sidebar flex h-full flex-col justify-between p-6">
                 <div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
                     <div className="jumpstart-brand-mark" aria-hidden="true">J</div>
                     <div>
                       <p className="jumpstart-brand-text">JumpStart</p>
@@ -80,7 +80,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                       Admin
                     </span>
                   </div>
-                  <p className="mt-3 section-label">Centre de controle</p>
+                  <p className="mt-3 section-label">Centre de contrôle</p>
                   <nav className="mt-6 flex flex-col gap-2 text-sm" aria-label="Navigation admin">
                     <AdminNavLink href="/admin">Vue d&apos;ensemble</AdminNavLink>
                     <AdminNavLink href="/admin/clients">Clients</AdminNavLink>
@@ -105,11 +105,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             </aside>
 
             <div className="min-w-0 flex-1">
-              <header className="sticky top-0 z-30 border-b border-border/70 bg-white/80 backdrop-blur xl:hidden">
+              <header className="sticky top-0 z-30 border-b border-deep bg-deep text-white mobile-bar xl:hidden">
                 <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
                   <div className="flex items-center gap-3">
                     <Image src="/jumpstart-logo.png" alt="JumpStart Studio" width={120} height={28} priority />
-                    <span className="hidden sm:inline-flex rounded-full bg-purple-500/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-purple-700">
+                    <span className="hidden sm:inline-flex rounded-full bg-purple-500/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-white">
                       Admin
                     </span>
                   </div>
@@ -121,7 +121,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                     <AdminNavLink href="/admin/health">Santé</AdminNavLink>
                     <AdminNavLink href="/admin/settings">Réglages</AdminNavLink>
                   </nav>
-                  <div className="flex items-center gap-2">
+                  <div className="flex w-full min-w-0 items-center gap-2 sm:max-w-xs sm:w-auto">
                     <ClientSwitcher clients={clientsData} />
                     <form action={signOut} className="hidden sm:block">
                       <Button variant="outline" size="sm" type="submit">
@@ -132,7 +132,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                 </div>
               </header>
 
-              <main id="admin-main-content" className="mx-auto max-w-[1200px] px-6 py-10" tabIndex={-1}>
+              <main id="admin-main-content" className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6 sm:py-10" tabIndex={-1}>
                 {children}
               </main>
             </div>

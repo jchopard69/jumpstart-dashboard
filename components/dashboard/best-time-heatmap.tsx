@@ -20,7 +20,7 @@ function getColor(intensity: number, postCount: number): string {
 }
 
 function getTextColor(intensity: number, postCount: number): string {
-  if (postCount === 0) return "text-muted-foreground/40";
+  if (postCount === 0) return "text-muted-foreground";
   if (intensity >= 0.6) return "text-white";
   return "text-muted-foreground";
 }
