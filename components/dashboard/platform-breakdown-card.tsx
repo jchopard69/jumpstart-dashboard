@@ -107,7 +107,7 @@ export function PlatformBreakdownCard({ platforms }: PlatformBreakdownCardProps)
                     return (
                       <td key={index} className="px-4 py-4 text-right tabular-nums">
                         <div className="flex flex-col items-end gap-1">
-                          <span className={cell.unavailable ? "text-muted-foreground/60" : "font-semibold text-foreground"}>
+                          <span className={cell.unavailable ? "text-muted-foreground" : "font-semibold text-foreground"}>
                             {cell.unavailable ? "N/A" : formatNumber(cell.value)}
                           </span>
                           {evolution && !cell.unavailable ? (

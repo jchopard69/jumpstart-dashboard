@@ -81,7 +81,7 @@ export function InsightCard({ insights }: InsightCardProps) {
 
   return (
     <Card className="card-surface overflow-hidden p-0 fade-in-up lg:col-span-2">
-      <div className="border-b border-border/60 bg-[linear-gradient(135deg,hsl(var(--primary)/0.10),hsl(var(--secondary)/0.10),transparent)] p-6">
+      <div className="border-b border-border/60 bg-card p-6">
         <div className="flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-primary/15 bg-primary/5">
             <svg className="h-4.5 w-4.5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5} aria-hidden="true">
@@ -100,7 +100,7 @@ export function InsightCard({ insights }: InsightCardProps) {
         <div className="flex items-center justify-center p-8 text-center">
           <div>
             <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-slate-50">
-              <svg className="h-6 w-6 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5} aria-hidden="true">
+              <svg className="h-6 w-6 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5} aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 18v-5.25m0 0a6.01 6.01 0 001.5-.189m-1.5.189a6.01 6.01 0 01-1.5-.189m3.75 7.478a12.06 12.06 0 01-4.5 0m3.75 2.383a14.406 14.406 0 01-3 0M14.25 18v-.192c0-.983.658-1.823 1.508-2.316a7.5 7.5 0 10-7.517 0c.85.493 1.509 1.333 1.509 2.316V18" />
               </svg>
             </div>

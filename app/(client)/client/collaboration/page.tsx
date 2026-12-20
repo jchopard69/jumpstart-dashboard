@@ -266,7 +266,7 @@ export default async function CollaborationPage({
                       {url && (
                         <a
                           href={url}
-                          className="rounded-lg p-1.5 text-muted-foreground/50 transition-colors hover:bg-primary/5 hover:text-primary"
+                          className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-primary/5 hover:text-primary"
                           download
                           aria-label={`Télécharger ${doc.file_name}`}
                         >

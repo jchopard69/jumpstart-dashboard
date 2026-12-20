@@ -55,7 +55,7 @@ const defaultIcons = {
 export function EmptyState({ icon, title, description, action, className }: EmptyStateProps) {
   return (
     <div className={cn("flex flex-col items-center justify-center py-12 text-center", className)}>
-      <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-muted/50 text-muted-foreground">
+      <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-muted text-primary">
         {icon || defaultIcons.data}
       </div>
       <h3 className="text-sm font-medium text-foreground">{title}</h3>

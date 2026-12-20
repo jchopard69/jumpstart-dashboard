@@ -20,7 +20,7 @@ export function StrategyHealthCard({ health }: StrategyHealthCardProps) {
   return (
     <Card className="card-surface overflow-hidden p-0 fade-in-up">
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]">
-        <div className="bg-[linear-gradient(135deg,#111827_0%,#7c3aed_52%,#0d9488_100%)] p-6 text-white">
+        <div className="bg-deep p-6 text-white">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/65">

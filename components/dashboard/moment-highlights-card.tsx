@@ -19,7 +19,7 @@ export function MomentHighlightsCard({ highlights }: MomentHighlightsCardProps) 
 
   return (
     <Card className="card-surface overflow-hidden p-0 fade-in-up">
-      <div className="border-b border-border/60 bg-[linear-gradient(135deg,rgba(255,255,255,0.98),rgba(237,233,254,0.72),rgba(240,253,248,0.78))] p-5">
+      <div className="border-b border-border/60 bg-card p-5">
         <div className="flex items-start gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-primary/15 bg-white/80 text-primary shadow-sm">
             <Zap className="h-4.5 w-4.5" aria-hidden="true" />

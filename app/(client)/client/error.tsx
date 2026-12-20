@@ -38,7 +38,7 @@ export default function ClientError({
           Nous n&apos;avons pas pu charger cette page. Veuillez réessayer ou revenir au tableau de bord.
         </p>
         {error.digest && (
-          <p className="mt-3 rounded-lg bg-muted/30 px-3 py-1.5 text-[11px] text-muted-foreground/60 tabular-nums">
+          <p className="mt-3 rounded-lg bg-muted/30 px-3 py-1.5 text-[11px] text-muted-foreground tabular-nums">
             Réf. : {error.digest}
           </p>
         )}

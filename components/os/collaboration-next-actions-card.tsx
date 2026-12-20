@@ -25,7 +25,7 @@ export function CollaborationNextActionsCard({ actions }: CollaborationNextActio
 
   return (
     <Card className="card-surface overflow-hidden p-0 fade-in-up">
-      <div className="border-b border-border/60 bg-[linear-gradient(135deg,#0f172a_0%,#4f46e5_55%,#14b8a6_100%)] p-6 text-white">
+      <div className="border-b border-border/60 bg-deep p-6 text-white">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/65">

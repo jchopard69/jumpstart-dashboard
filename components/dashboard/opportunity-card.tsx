@@ -11,7 +11,7 @@ export function OpportunityCard({ opportunities }: OpportunityCardProps) {
   if (!opportunities.length) {
     return (
       <Card className="card-surface overflow-hidden p-0 fade-in-up">
-        <div className="border-b border-border/60 bg-[linear-gradient(135deg,rgba(15,23,42,0.96),rgba(37,99,235,0.84))] p-6 text-white">
+        <div className="border-b border-border/60 bg-deep p-6 text-white">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-white/10 shadow-sm">
               <Sparkles className="h-4.5 w-4.5 text-white" aria-hidden="true" />
@@ -43,7 +43,7 @@ export function OpportunityCard({ opportunities }: OpportunityCardProps) {
 
   return (
     <Card className="card-surface overflow-hidden p-0 fade-in-up">
-      <div className="border-b border-border/60 bg-[linear-gradient(135deg,rgba(15,23,42,0.96),rgba(37,99,235,0.84))] p-6 text-white">
+      <div className="border-b border-border/60 bg-deep p-6 text-white">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-white/10 shadow-sm">

@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { Sora, Space_Grotesk } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
-const sora = Sora({ subsets: ["latin"], variable: "--font-display" });
-const spaceGrotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-body" });
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin", "latin-ext"], variable: "--font-body", display: "swap" });
 
 export const metadata: Metadata = {
   title: {
@@ -23,7 +22,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="fr" className={`${sora.variable} ${spaceGrotesk.variable}`}>
+    <html lang="fr" className={jakarta.variable}>
       <body className="min-h-screen bg-background text-foreground">
         {children}
       </body>

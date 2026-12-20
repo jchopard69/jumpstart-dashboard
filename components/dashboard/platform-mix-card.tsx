@@ -20,7 +20,7 @@ export function PlatformMixCard({ mix }: PlatformMixCardProps) {
 
   return (
     <Card className="card-surface overflow-hidden p-0 fade-in-up">
-      <div className="border-b border-border/60 bg-[linear-gradient(135deg,hsl(var(--secondary)/0.16),hsl(var(--primary)/0.08),transparent)] p-5">
+      <div className="border-b border-border/60 bg-card p-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="section-label text-primary">Mix de canaux</p>

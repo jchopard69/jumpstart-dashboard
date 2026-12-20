@@ -94,12 +94,12 @@ export function TrendChart({ title, data: rawData, showComparison = false, showT
         <div className="h-48 flex items-center justify-center">
           <div className="text-center">
             <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-muted/40">
-              <svg className="h-5 w-5 text-muted-foreground/60" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5} aria-hidden="true">
+              <svg className="h-5 w-5 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5} aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
               </svg>
             </div>
             <p className="text-xs text-muted-foreground">Aucune donnée disponible</p>
-            <p className="mt-1 text-[11px] text-muted-foreground/70">
+            <p className="mt-1 text-[11px] text-muted-foreground">
               Vérifiez la période ou l'état de synchronisation.
             </p>
           </div>
@@ -141,13 +141,13 @@ export function TrendChart({ title, data: rawData, showComparison = false, showT
           <AreaChart data={data} margin={{ left: 0, right: 0, top: 10, bottom: 0 }}>
             <defs>
               <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#7c3aed" stopOpacity={0.7} />
-                <stop offset="100%" stopColor="#a855f7" stopOpacity={0.05} />
+                <stop offset="0%" stopColor="#6014f2" stopOpacity={0.7} />
+                <stop offset="100%" stopColor="#6014f2" stopOpacity={0.05} />
               </linearGradient>
               {showComparison && (
                 <linearGradient id={gradientPrevId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#94a3b8" stopOpacity={0.3} />
-                  <stop offset="100%" stopColor="#94a3b8" stopOpacity={0.02} />
+                  <stop offset="0%" stopColor="#665f70" stopOpacity={0.3} />
+                  <stop offset="100%" stopColor="#665f70" stopOpacity={0.02} />
                 </linearGradient>
               )}
             </defs>
@@ -176,7 +176,7 @@ export function TrendChart({ title, data: rawData, showComparison = false, showT
             <Tooltip content={<CustomTooltip />} />
             <ReferenceLine
               y={average}
-              stroke="#e2e0ec"
+              stroke="#dedbe6"
               strokeDasharray="4 4"
               strokeWidth={1}
             />
@@ -184,7 +184,7 @@ export function TrendChart({ title, data: rawData, showComparison = false, showT
               <Area
                 type="monotone"
                 dataKey="previousValue"
-                stroke="#cbd5e1"
+                stroke="#dedbe6"
                 strokeWidth={1}
                 fillOpacity={1}
                 fill={`url(#${gradientPrevId})`}
@@ -195,12 +195,12 @@ export function TrendChart({ title, data: rawData, showComparison = false, showT
             <Area
               type="monotone"
               dataKey="value"
-              stroke="#7c3aed"
+              stroke="#6014f2"
               strokeWidth={2}
               fillOpacity={1}
               fill={`url(#${gradientId})`}
               dot={false}
-              activeDot={{ r: 4, fill: "#7c3aed", strokeWidth: 2, stroke: "white" }}
+              activeDot={{ r: 4, fill: "#6014f2", strokeWidth: 2, stroke: "white" }}
             />
           </AreaChart>
         </ResponsiveContainer>

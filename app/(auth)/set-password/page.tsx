@@ -82,9 +82,9 @@ export default function SetPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen gradient-hero px-6 py-12">
+    <div className="min-h-screen gradient-hero px-4 py-6 sm:px-6 sm:py-12">
       <div className="mx-auto grid w-full max-w-5xl items-stretch gap-6 md:grid-cols-[1.1fr_0.9fr]">
-        <div className="surface-panel jumpstart-header flex flex-col justify-between p-8">
+        <div className="surface-panel jumpstart-header flex flex-col justify-between p-5 sm:p-8">
           <div>
             <div className="flex items-center gap-3">
               <div className="jumpstart-brand-mark" aria-hidden="true">J</div>

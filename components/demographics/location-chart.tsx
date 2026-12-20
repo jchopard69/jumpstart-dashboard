@@ -195,8 +195,8 @@ export function LocationChart({
           >
             <defs>
               <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="#6d4dff" stopOpacity={0.75} />
-                <stop offset="100%" stopColor="#20d6a2" stopOpacity={0.85} />
+                <stop offset="0%" stopColor="#6014f2" stopOpacity={0.75} />
+                <stop offset="100%" stopColor="#08735e" stopOpacity={0.85} />
               </linearGradient>
             </defs>
             <XAxis

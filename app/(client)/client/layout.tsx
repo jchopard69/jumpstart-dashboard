@@ -82,10 +82,10 @@ export default async function ClientLayout({ children }: { children: React.React
         <div className="relative">
           <div className="relative flex min-h-screen">
             {/* Desktop Sidebar */}
-            <aside className="sticky top-0 hidden h-screen w-64 flex-col gap-6 px-4 py-6 xl:flex">
+            <aside className="jumpstart-navigation sticky top-0 hidden h-screen w-64 flex-col gap-6 px-4 py-6 xl:flex">
               <div className="jumpstart-sidebar flex h-full flex-col justify-between p-5">
                 <div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
                     <div className="jumpstart-brand-mark" aria-hidden="true">J</div>
                     <div>
                       <p className="jumpstart-brand-text">JumpStart</p>
@@ -95,7 +95,7 @@ export default async function ClientLayout({ children }: { children: React.React
                       Client
                     </span>
                     {isDemoTenant && (
-                      <span className="rounded-full bg-amber-500/15 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-700">
+                      <span className="rounded-full bg-amber-500/15 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-100">
                         Mode démo
                       </span>
                     )}
@@ -134,7 +134,7 @@ export default async function ClientLayout({ children }: { children: React.React
 
             <div className="min-w-0 flex-1">
               {/* Mobile Header */}
-              <header className="sticky top-0 z-30 border-b border-border/70 bg-white/80 backdrop-blur xl:hidden">
+              <header className="sticky top-0 z-30 border-b border-deep bg-deep text-white mobile-bar xl:hidden">
                 <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
                   <div className="flex items-center gap-3">
                     <MobileNav isAdmin={isAdmin} signOutAction={signOut} pulse={clientPulse} />
@@ -144,11 +144,11 @@ export default async function ClientLayout({ children }: { children: React.React
                     {tenants.length > 1 && (
                       <TenantSwitcher tenants={tenants} currentTenantId={currentTenantId} />
                     )}
-                    <span className="rounded-full border border-primary/15 bg-primary/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">
+                    <span className="rounded-full border border-primary/15 bg-white/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-white">
                       Client
                     </span>
                     {isDemoTenant && (
-                      <span className="rounded-full bg-amber-500/15 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-700">
+                      <span className="rounded-full bg-amber-500/15 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-100">
                         Mode démo
                       </span>
                     )}

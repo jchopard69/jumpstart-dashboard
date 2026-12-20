@@ -25,10 +25,10 @@ const variantStyles: Record<ToastVariant, string> = {
 
 const variantIconStyles: Record<ToastVariant, string> = {
   default: "text-foreground",
-  success: "text-emerald-600",
-  error: "text-rose-600",
-  warning: "text-amber-600",
-  info: "text-blue-600"
+  success: "text-emerald-800",
+  error: "text-rose-800",
+  warning: "text-amber-800",
+  info: "text-blue-800"
 };
 
 const variantIcons: Record<ToastVariant, React.ReactNode> = {

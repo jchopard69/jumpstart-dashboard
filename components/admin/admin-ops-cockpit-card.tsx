@@ -21,7 +21,7 @@ export function AdminOpsCockpitCard({ cockpit }: AdminOpsCockpitCardProps) {
   return (
     <Card className="card-surface overflow-hidden p-0 fade-in-up">
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)]">
-        <div className="bg-[linear-gradient(135deg,#0f172a_0%,#2563eb_48%,#7c3aed_100%)] p-6 text-white">
+        <div className="bg-deep p-6 text-white">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/65">

@@ -24,3 +24,20 @@ test("Le rapport privilégie les résultats et les formats mesurés", async () =
   for (const label of ["JumpStart Score v2","Point fort","Levier prioritaire","Content DNA","n = {f.engagements.count}","Top 5 des contenus"])
     assert.ok(source.includes(label));
 });
+
+import { sample, highVolume, sparse } from "../scripts/render-report-sample";
+
+for (const [scenario, props, expected] of [
+  ["standard", sample, 5],
+  ["volumineux", highVolume, 5],
+  ["collecte incomplète", sparse, 3],
+] as const) {
+  test(`Pagination A4 du rapport ${scenario}`, async () => {
+    const pdf = await renderToBuffer(PdfDocument(props));
+    assert.equal(pdf.toString("latin1").match(/\/Type \/Page\b/g)?.length, expected);
+    for (const { platform } of props.platforms) {
+      const values = props.posts.filter(post => post.platform === platform).slice(0, 5).map(post => post.visibility.value);
+      assert.deepEqual(values, [...values].sort((a, b) => b - a));
+    }
+  });
+}

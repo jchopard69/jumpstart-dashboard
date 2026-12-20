@@ -26,7 +26,7 @@ export function CollaborationCard({ collaboration, shoots, documents, tenantId }
 
   return (
     <Card className="card-surface overflow-hidden p-0 fade-in-up">
-      <div className="border-b border-border/60 bg-[linear-gradient(135deg,hsl(var(--primary)/0.10),hsl(var(--secondary)/0.12),transparent)] p-5">
+      <div className="border-b border-border/60 bg-card p-5">
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-primary/15 bg-primary/5">
