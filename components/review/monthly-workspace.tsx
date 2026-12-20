@@ -1,5 +1,6 @@
 "use client";
 
+import { IntelligencePanel } from "./intelligence-panel";
 import {buildContentIntelligence} from "@/lib/content-intelligence";
 import {ContentImpact} from "./content-impact";
 import {NetworkResults} from "./network-results";
@@ -22,7 +23,7 @@ import { PLATFORM_LABELS } from '@/lib/types';
 import { extraChannelMetrics, buildDrivers, recapChannelChange, recapMetricLabel, recapRowValue, comparisonIssue, filterReviewPosts, reviewPostViews, metricChange, reviewNumber as n, type ReviewChannel, type ReviewMetric, type ReviewPost, type ReviewRow } from '@/lib/monthly-review';
 import type { JumpStartScore } from '@/lib/scoring';
 
-type Props = { accountNames?: Record<string,string>; bestTimes?: BestTimeData[]; period: string; previousPeriod: string; from: string; to: string; channels: ReviewChannel[]; posts: ReviewPost[]; rows: ReviewRow[]; previousRows: ReviewRow[]; score: JumpStartScore | null; sources: React.ReactNode; header: React.ReactNode };
+type Props = { pilot?: { ai:boolean; context?:string }; accountNames?: Record<string,string>; bestTimes?: BestTimeData[]; period: string; previousPeriod: string; from: string; to: string; channels: ReviewChannel[]; posts: ReviewPost[]; rows: ReviewRow[]; previousRows: ReviewRow[]; score: JumpStartScore | null; sources: React.ReactNode; header: React.ReactNode };
 const metrics: ReviewMetric[] = ['views','engagements','followers','posts_count'];
 const tabs = [{id:'bilan',label:'Bilan & statistiques'}, {id:'contenus',label:'Explorer les contenus'}, {id:'conseils',label:'Analyse & impact'}, {id:'horaires',label:'Quand publier'}, {id:'sources',label:'Sources & méthode'}] as const;
 const signed = (v: number | null) => v == null ? 'N/D' : `${v>0?'+':''}${n(v)}`;
@@ -61,7 +62,8 @@ export function MonthlyWorkspace(p:Props) {
   const drill=(network:string)=>{setPlatform(network);setQuery('');setFormat('all');setPerformanceFilter('all');setLimit(20);setTab('contenus');};
   return <div className="review-app">
     {p.header}
-    <nav className="review-tabs" aria-label="Espace de bilan mensuel">{tabs.map(t=><button key={t.id} type="button" aria-current={tab===t.id?'page':undefined} onClick={()=>setTab(t.id)}>{t.label}</button>)}</nav>
+    <nav className="review-tabs" aria-label="Espace de bilan mensuel">{tabs.map(t=><button key={t.id} type="button" aria-current={tab===t.id?'page':undefined} onClick={()=>setTab(t.id)}>{t.label}</button>)}{p.pilot && <button type="button" aria-current={tab==='intelligence'?'page':undefined} onClick={()=>setTab('intelligence')}>Intelligence</button>}</nav>
+    {tab==='intelligence' && p.pilot && <IntelligencePanel channels={p.channels} posts={p.posts} accountNames={p.accountNames} period={p.period} previousPeriod={p.previousPeriod} {...p.pilot}/>}
     {tab==='bilan'&&<div className="review-panel">
       <div className="review-period"><div><span className="review-eyebrow">Résultats consolidés</span><h2>{new Date(p.from+'T12:00:00').toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</h2><p>{p.period} · Comparaison : {p.previousPeriod}</p></div>{p.score&&<button type="button" className="review-score" onClick={()=>setTab('sources')}><strong>{p.score.global}</strong><span>Score JumpStart {p.score.version}<small>sur 100 · voir la méthode</small></span></button>}</div>
       {partial&&<p className="review-notice">Des relevés manquent sur l’une des périodes. Consultez la couverture par réseau avant d’interpréter les écarts.</p>}
