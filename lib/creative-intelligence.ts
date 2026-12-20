@@ -8,7 +8,7 @@ export type SocialPost = Omit<PostInput, "id"> & { id?: string } &
 
 const labels = {
   question: "Question", stat: "Chiffre & preuve", direct: "Interpellation directe",
-  story: "Coulisses & récit", visual_only: "Visuel sans texte"
+  story: "Coulisses & récit", visual_only: "Texte absent ou très court"
 };
 const lengths = ["Courte < 80 car.", "Moyenne 80 à 220 car.", "Longue > 220 car."];
 
@@ -73,12 +73,12 @@ export function buildCreativeIntelligence(posts: readonly SocialPost[]) {
   const baseline = median(measured.map(r => r.interactions!));
   function stats(label: string, subset: Row[]) {
     const value = median(subset.map(r => r.interactions!));
-    return { label, ...describeSample(subset.length), median: value,
+    return { label, example: subset.find(r => r.example.url)?.example ?? null, ...describeSample(subset.length), median: value,
       index: baseline && value != null ? value * 100 / baseline : null };
   }
   const hooks = (Object.keys(labels) as (keyof typeof labels)[]).map(type => {
     const subset = measured.filter(r => r.hook === type);
-    return { type, ...stats(labels[type], subset), example: subset[0]?.example ?? null };
+    return { type, ...stats(labels[type], subset) };
   });
   const bands = lengths.map((label, i) => stats(label, measured.filter(r => r.length === i)));
   const best = Math.max(...bands.map(b => b.median ?? -1));

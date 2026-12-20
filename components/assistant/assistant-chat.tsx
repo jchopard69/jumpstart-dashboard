@@ -8,10 +8,10 @@ import { EvidenceCards } from "./evidence-cards";
 
 type Turn = Answer & { question: string; evidence: Evidence[]; remaining?: number; conversationId?: string };
 const prompts = [
-  "Pourquoi certaines publications ont-elles mieux fonctionné ?",
-  "Quels formats tester pour susciter plus d’interactions ?",
-  "Quel réseau a le plus progressé et pourquoi ?",
-  "Prépare une synthèse à partager avec mon équipe."
+  "Quels formats tourner cette semaine ?",
+  "Quels posts ont le plus engagé et pourquoi ?",
+  "Synthèse prête à envoyer à ma direction",
+  "Quels comptes ou données méritent une vérification ?"
 ];
 
 export function AssistantChat({ scope, deterministicBrief, aiConfigured }: { deterministicBrief: DeterministicBrief; aiConfigured: boolean; scope: Omit<AssistantRequest, "question" | "conversationId"> }) {
@@ -39,7 +39,11 @@ export function AssistantChat({ scope, deterministicBrief, aiConfigured }: { det
         body: JSON.stringify({ ...scope, question: text, conversationId: last?.conversationId })
       });
       const data = await response.json();
-      if (!response.ok) return setError(data.error);
+      if (!response.ok || /[\u2013\u2014]|\b(?:déterministe|RLS|provider|LLM|JSON|API|fallback)\b/i.test([data.answer, data.summary, data.recommendations, data.limitations].join(" "))) {
+        setTurns(prev => [...prev, { ...answerDeterministically(text, deterministicBrief), question: text, conversationId: last?.conversationId }]);
+        setQuestion("");
+        return;
+      }
       setTurns(prev => [...prev, { ...data, question: text }]);
       setQuestion("");
     } catch { setError("Connexion impossible. Réessayez dans un instant."); }
@@ -48,25 +52,15 @@ export function AssistantChat({ scope, deterministicBrief, aiConfigured }: { det
   async function copy(turn: Turn, index: number) {
     try {
       await navigator.clipboard.writeText([turn.summary, turn.answer, ...turn.recommendations, ...turn.limitations,
-      ...turn.evidence.map(e => [e.title, e.detail, e.url].filter(Boolean).join(" · "))].join("\n\n"));
+      ...turn.evidence.map(e => turn.answer.includes(e.detail) ? e.url : [e.title, e.detail, e.url].filter(Boolean).join(" · "))].filter(Boolean).join("\n\n"));
       setCopied(index);
     } catch { setError("La copie est indisponible dans ce navigateur."); }
   }
   return <div className="space-y-5">
-    {!aiConfigured && <aside className="rounded-xl bg-muted p-4 text-sm">Mode analytique local actif : synthèse générée directement depuis vos données vérifiées. Ajoutez une clé API (Mistral, Gemini, OpenAI ou Anthropic) pour activer les questions libres.</aside>}
-    <section className="space-y-4 rounded-2xl border bg-card p-5 shadow-soft">
-      <h2 className="text-xl font-semibold">{deterministicBrief.summary}</h2>
-      <p className="whitespace-pre-line">{deterministicBrief.overview}</p>
-      {deterministicBrief.score && <p className="font-semibold">{deterministicBrief.score}</p>}
-      <p className="whitespace-pre-line">{deterministicBrief.dna}</p>
-      <h3 className="font-semibold">{deterministicBrief.top}</h3>
-      <EvidenceCards cards={deterministicBrief.evidence} />
-      {deterministicBrief.limitations.map((item, i) => <p key={i} className="rounded-xl bg-muted p-3 text-sm">{item}</p>)}
-      <h3 className="font-semibold">Actions prioritaires</h3>
-      <ol className="list-decimal space-y-2 pl-5">{deterministicBrief.recommendations.map(item => <li key={item}>{item}</li>)}</ol>
-    </section>
+    <h2 className="text-xl font-semibold">Questions rapides et synthèses</h2>
+    {!aiConfigured && <p className="text-sm text-muted-foreground">Analyses générées en direct à partir de vos performances mesurées.</p>}
     <div className="grid gap-3 sm:grid-cols-2">
-      {prompts.map(prompt => <Button variant="outline" className="h-auto justify-start p-4 text-left" key={prompt}
+      {prompts.map(prompt => <Button variant="outline" className="h-auto whitespace-normal justify-start p-4 text-left" key={prompt}
         disabled={busy} onClick={() => ask(prompt)}>{prompt}</Button>)}
     </div>
     <div role="log" className="space-y-5 break-words">
@@ -92,7 +86,7 @@ export function AssistantChat({ scope, deterministicBrief, aiConfigured }: { det
         placeholder="Que puis-je améliorer sur mes prochaines publications ?" maxLength={1000} value={question}
         disabled={busy} onChange={event => setQuestion(event.target.value)} />
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-muted-foreground">{aiConfigured && last ? "Questions restantes aujourd’hui : " + last.remaining : question.length + " / 1 000"}</span>
+        <span className="text-xs text-muted-foreground">{aiConfigured && last?.remaining != null ? "Questions restantes aujourd’hui : " + last.remaining : question.length + " / 1 000"}</span>
         <Button disabled={busy || !question.trim()}>{busy ? "Analyse en cours…" : "Envoyer"}</Button>
       </div>
     </form>

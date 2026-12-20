@@ -74,10 +74,11 @@ export function buildContext(data: Dashboard, accounts: Accounts, audience: Demo
     });
     const formats = buildContentObservatory(group)[0].formats
       .filter(f => f.engagements.median != null)
-      .map(f => ({ format: f.format, interactions: f.engagements }));
+      .map(f => ({ format: f.format, interactions: f.engagements,
+        url: group.find(post => post.format === f.format && post.engagements != null && post.url)?.url }));
     const advice = buildFormatAdvice(group)[0];
     evidence.push({
-      id: "dna:" + account.id, title: "Formats · " + account.account_name,
+      id: "dna:" + account.id, title: "Formats · " + account.account_name + " · " + account.platform,
       detail: advice?.proof ?? "Pas de comparaison fiable entre formats.", facts: { dna, formatsParMedianeDecroissante: formats }
     });
   }
@@ -86,13 +87,16 @@ export function buildContext(data: Dashboard, accounts: Accounts, audience: Demo
   const flop = ranked.slice(8).reverse().slice(0, 4);
   for (const post of [...top, ...flop]) {
     const { id, platform, accountId, date, format, caption, url, visibility, visibilityLabel, engagements, likes, comments, shares, saves, clicks } = post;
+    const peers = ranked.filter(p => p.accountId === accountId && p.platform === platform && p.format === format);
+    const middle = Math.floor(peers.length / 2);
+    const formatMedian = (peers[middle].engagements! + peers[Math.floor((peers.length - 1) / 2)].engagements!) / 2;
     const account = accounts.find(a => a.id === accountId)?.account_name;
     evidence.push({
       id: "post:" + id, title: [platform, account, format].join(" · "), date,
       detail: engagements + " interactions" + (visibility == null ? "" : " · " + visibility + " " + visibilityLabel),
       url: url && /^https?:\/\//i.test(url) ? url : undefined,
       facts: {
-        id, platform, account, format, ranking: top.includes(post) ? "top interactions" : "flop interactions",
+        id, platform, account, format, formatMedian, formatCount: peers.length, ranking: top.includes(post) ? "top interactions" : "flop interactions",
         caption: cleanCaption(caption), visibility, visibilityLabel, engagements, likes, comments, shares, saves, clicks
       }
     });
