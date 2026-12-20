@@ -45,3 +45,17 @@ test("Les réponses rapides ciblent les preuves demandées", () => {
     assert.ok(result.answer.includes(expected));
   }
 });
+
+for (const [question, proof] of [
+  ["Quels formats tourner cette semaine ?", /12 interactions médianes/],
+  ["Quels posts ont le plus engagé et pourquoi ?", /15 interactions/],
+  ["Synthèse prête à envoyer à ma direction", /937[\s\S]*JumpStart Score v2/],
+  ["Quels comptes ou données méritent une vérification ?", /Studio.*%/]
+] as const) {
+  test(question, () => {
+    const result = answerDeterministically(question, context);
+    assert.match(result.answer, proof);
+    assert.ok(result.recommendations.length);
+    assert.doesNotMatch(JSON.stringify(result), /[\u2013\u2014]|\b(?:déterministe|RLS|provider|LLM|JSON|API|fallback)\b/i);
+  });
+}

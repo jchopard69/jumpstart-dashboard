@@ -36,11 +36,11 @@ export default async function IntelligencePage({ searchParams }: { searchParams:
   }) : null;
   const deterministicBrief = dashboard && buildDeterministicBrief(buildContext(dashboard, filtered, null, null));
   const creativeIntelligence = dashboard && buildCreativeIntelligence(dashboard.posts);
-  return <main className="mx-auto max-w-3xl space-y-6 py-6">
+  return <main className="mx-auto max-w-6xl space-y-6 py-6">
     <header className="review-header">
       <p className="review-eyebrow">JumpStart Studio / {name}</p>
       <h1>JumpStart Intelligence</h1>
-      <p>Explorez vos résultats et préparez vos prochains contenus.</p>
+
     </header>
     <form className="flex flex-wrap items-end gap-3 text-sm">
       <input type="hidden" name="tenantId" value={tenantId} />
@@ -63,7 +63,41 @@ export default async function IntelligencePage({ searchParams }: { searchParams:
       <button className="rounded-xl border p-2">Appliquer</button>
     </form>
 
-    {deterministicBrief ? <AssistantChat deterministicBrief={deterministicBrief} aiConfigured={aiConfigured} key={JSON.stringify(scope)} scope={scope} /> : <p>Aucun compte connecté pour cette sélection.</p>}
-    {creativeIntelligence && <CreativeIntelligencePanel data={creativeIntelligence} />}
+    {deterministicBrief ? <>
+      <section className="space-y-5 rounded-2xl border bg-card p-5 shadow-soft">
+        <h2 className="text-xl font-semibold">{deterministicBrief.summary}</h2>
+        {deterministicBrief.score && <div className="flex flex-wrap items-center gap-4 rounded-xl bg-primary p-4 text-primary-foreground">
+          {deterministicBrief.score.split(" · ").map((part,i) =>
+            <span key={part} className={i === 1 ? "text-3xl font-bold" : "text-sm font-medium"}>{part}</span>)}
+        </div>}
+        <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {deterministicBrief.indicators.map(({ label, value, change }) => <div key={label} className="rounded-xl bg-muted p-3">
+            <dt className="text-sm">{label}</dt>
+            <dd className="text-xl font-semibold tabular-nums">{value}</dd>
+            <dd className="text-sm text-muted-foreground">{change}</dd>
+          </div>)}
+        </dl>
+        {deterministicBrief.referenceLabel && <p className="text-xs text-muted-foreground">{deterministicBrief.referenceLabel}</p>}
+        <h3 className="font-semibold">Trois priorités cette semaine</h3>
+        <ol className="grid gap-4 md:grid-cols-3">
+          {deterministicBrief.recommendations.map((text,i) => <li key={i} className="border-t pt-3 text-sm">
+            <strong>{i+1}. </strong>{text}
+            {deterministicBrief.links[i] && <a className="mt-2 block underline" href={deterministicBrief.links[i]} target="_blank" rel="noopener noreferrer">Voir la publication ↗</a>}
+          </li>)}
+        </ol>
+      </section>
+      {creativeIntelligence && <CreativeIntelligencePanel data={creativeIntelligence} />}
+      <AssistantChat deterministicBrief={deterministicBrief} aiConfigured={aiConfigured} key={JSON.stringify(scope)} scope={scope} />
+    </> : <p>Aucun compte connecté pour cette sélection.</p>}
+    <nav className="grid gap-3 sm:grid-cols-2">
+      <a className="rounded-xl border p-4 hover:bg-muted" href={`/client/strategy?tenantId=${tenantId}`}>
+        <strong>Plan d’action &amp; calendrier ↗</strong>
+        <p className="text-sm">Objectifs, cadence et meilleurs créneaux.</p>
+      </a>
+      <a className="rounded-xl border p-4 hover:bg-muted" href={`/client/sponsoring?tenantId=${tenantId}`}>
+        <strong>Visibilité partenaires ↗</strong>
+        <p className="text-sm">Suivi des sponsors, impressions et valorisation média.</p>
+      </a>
+    </nav>
   </main>;
 }
