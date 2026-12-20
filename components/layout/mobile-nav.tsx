@@ -60,6 +60,11 @@ const navItems: NavItem[] = [
     )
   },
   {
+    href: "/client/sponsoring",
+    label: "Sponsoring",
+    icon: <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M3 5h18v13H3zM7 14v-3m5 3V8m5 6V6M8 21h8" /></svg>,
+  },
+  {
     href: "/client/reports",
     label: "Rapports",
     icon: (
