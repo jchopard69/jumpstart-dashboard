@@ -16,6 +16,7 @@ async function mutate(request: Request) {
   const requested = new URL(request.url).searchParams.get("tenantId") ?? undefined;
   if (requested !== undefined && !z.string().uuid().safeParse(requested).success) return fail(400, "Espace invalide.");
   const access = await sponsoringAccess(requested);
+  if (access.status === 200 && access.tenantId !== requested) return fail(403, "Espace invalide.");
   if (access.status !== 200) return fail(access.status, "Accès refusé.");
   const input = (request.method === "DELETE" ? remove : create).safeParse(await request.json().catch(() => null));
   if (!input.success) return fail(400, "Vérifiez les objectifs, le CPM et les termes (2 à 120 caractères, 50 par liste).");

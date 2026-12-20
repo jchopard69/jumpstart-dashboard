@@ -144,9 +144,6 @@ export default async function ClientLayout({ children }: { children: React.React
                     {tenants.length > 1 && (
                       <TenantSwitcher tenants={tenants} currentTenantId={currentTenantId} />
                     )}
-                    {isAdmin && clientsData.length > 0 && (
-                      <ClientSwitcher clients={clientsData} currentTenantId={currentTenantId ?? undefined} compact />
-                    )}
                     <span className="rounded-full border border-primary/15 bg-primary/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">
                       Client
                     </span>
@@ -157,9 +154,14 @@ export default async function ClientLayout({ children }: { children: React.React
                     )}
                   </div>
                 </div>
+                {isAdmin && clientsData.length > 0 && (
+                  <div className="px-4 pb-3">
+                    <ClientSwitcher clients={clientsData} currentTenantId={currentTenantId} compact />
+                  </div>
+                )}
               </header>
 
-              <main id="client-main-content" className="mx-auto max-w-[1200px] px-6 py-10" tabIndex={-1}>
+              <main id="client-main-content" className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6 sm:py-10" tabIndex={-1}>
                 {isAdmin && clientsData.length > 0 && <AdminClientContext clients={clientsData} />}
                 {children}
               </main>

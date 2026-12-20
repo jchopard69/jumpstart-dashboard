@@ -50,3 +50,8 @@ test("taux sur les seules expositions mesurées et classement réel", () => {
   assert.deepEqual(result.byFormat[0].rates[1].shares, { percent: 4, sampleSize: 5 });
   assert.equal(result.byFormat[0].rates[1].saves, null);
 });
+
+test("Les partages seuls déterminent les publications les plus partagées", () => {
+  const result = build([{ metrics: { saves: 99, shares: 1 } }, { metrics: { saves: 0, shares: 7 } }]);
+  assert.deepEqual(result.top.map(post => post.shares), [7, 1]);
+});

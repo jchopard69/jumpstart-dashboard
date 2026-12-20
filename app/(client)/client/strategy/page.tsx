@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getSessionProfile, requireClientAccess, resolveActiveTenantId } from "@/lib/auth";
+import { getUserTenants } from "@/lib/auth";
 import { fetchClientStrategySnapshot } from "@/lib/client-strategy";
 import { StrategyOverview } from "@/components/strategy/strategy-overview";
 
@@ -8,7 +8,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { fetchDashboardAccounts, fetchDashboardData } from "@/lib/queries";
 import { analyzeAccountBestTimes } from "@/lib/best-time";
 import { analyzeContentDna } from "@/lib/content-dna";
-import { computeJumpStartScore } from "@/lib/scoring";
+import { authorize } from "@/lib/assistant/access";
+import { cookies } from "next/headers";
 import { buildDeterministicStrategyFrame } from "@/lib/strategy-auto-frame";
 import { getPostEngagements, hasPostEngagementMeasurement } from "@/lib/metrics";
 
@@ -21,20 +22,14 @@ export default async function ClientStrategyPage({
 }: {
   searchParams?: { tenantId?: string };
 }) {
-  const profile = await getSessionProfile();
-  if (profile.role === "agency_admin") {
-    if (!searchParams?.tenantId && !profile.tenant_id) {
-      redirect("/admin");
-    }
-  } else {
-    await requireClientAccess(profile);
+  const client = createSupabaseServerClient();
+  const access = await authorize(client, searchParams?.tenantId, getUserTenants, cookies().get("active_tenant_id")?.value);
+  if (access.status !== 200) return <p>Ce client est indisponible.</p>;
+  if (access.profile.role === "agency_admin" && searchParams?.tenantId !== access.tenantId) {
+    const query = new URLSearchParams({ ...searchParams, tenantId: access.tenantId });
+    redirect("/client/strategy?" + query);
   }
-
-  const tenantId = await resolveActiveTenantId(profile, searchParams?.tenantId);
-  if (!tenantId) {
-    redirect(profile.role === "agency_admin" ? "/admin" : "/client/dashboard");
-  }
-
+  const { tenantId, profile, name } = access;
   const snapshot = await fetchClientStrategySnapshot({
     tenantId,
     admin: profile.role === "agency_admin",
@@ -43,7 +38,7 @@ export default async function ClientStrategyPage({
 
   const scope = {
     tenantId, profile,
-    client: profile.role === "agency_admin" ? undefined : createSupabaseServerClient(),
+    client,
   };
   const accounts = await fetchDashboardAccounts(scope);
   const data = accounts.length ? await fetchDashboardData({
@@ -57,18 +52,11 @@ export default async function ClientStrategyPage({
       metrics: { engagements: getPostEngagements(post.metrics) },
     })),
   });
-  const score = data?.metrics.length && posts.length ? computeJumpStartScore({
-    ...data.totals, periodDays: 30, postsCount: data.totals.posts_count,
-    prevFollowers: data.prevTotals.followers, prevViews: data.prevTotals.views,
-    prevReach: data.prevTotals.reach, prevEngagements: data.prevTotals.engagements,
-    prevPostsCount: data.prevTotals.posts_count,
-  }) : null;
   const frame = buildDeterministicStrategyFrame({
-    profile: snapshot.profile, score, dna, postCount: posts.length,
-    activeAccounts: new Set(posts.map(post => post.social_account_id)).size,
+    profile: snapshot.profile, dna, networks: accounts.map(a => a.platform),
     bestTimes: analyzeAccountBestTimes(posts, accounts),
   });
-  return <StrategyOverview snapshot={snapshot} frame={frame} tenantId={tenantId} />;
+  return <StrategyOverview name={name} admin={profile.role === "agency_admin"} snapshot={snapshot} frame={frame} tenantId={tenantId} />;
 }
 
 export const dynamic = "force-dynamic";

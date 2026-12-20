@@ -18,7 +18,11 @@ export const metadata = { title: "JumpStart Intelligence" };
 export default async function IntelligencePage({ searchParams }: { searchParams: Record<string, string> }) {
   const client = createSupabaseServerClient();
   const access = await authorize(client, searchParams.tenantId, getUserTenants, cookies().get("active_tenant_id")?.value);
-  if (access.status !== 200) redirect(access.status === 401 ? "/login" : "/client/dashboard");
+  if (access.status !== 200) return <p>Ce client est indisponible.</p>;
+  if (access.profile.role === "agency_admin" && searchParams?.tenantId !== access.tenantId) {
+    const query = new URLSearchParams({ ...searchParams, tenantId: access.tenantId });
+    redirect("/client/intelligence?" + query);
+  }
   const { tenantId, profile, name } = access;
   const accounts = await fetchDashboardAccounts({ profile, tenantId, client });
   const parsed = filters.safeParse(searchParams);
@@ -36,13 +40,16 @@ export default async function IntelligencePage({ searchParams }: { searchParams:
   }) : null;
   const deterministicBrief = dashboard && buildDeterministicBrief(buildContext(dashboard, filtered, null, null));
   const creativeIntelligence = dashboard && buildCreativeIntelligence(dashboard.posts);
-  return <main className="mx-auto max-w-6xl space-y-6 py-6">
+  return <main className="mx-auto max-w-6xl space-y-6 [overflow-wrap:anywhere]">
     <header className="review-header">
       <p className="review-eyebrow">JumpStart Studio / {name}</p>
-      <h1>JumpStart Intelligence</h1>
+      <h1>Intelligence</h1>
+      <p className="mt-2 text-slate-600">Ce qui a marché, pourquoi, et quoi faire cette semaine</p>
 
     </header>
-    <form className="flex flex-wrap items-end gap-3 text-sm">
+    <details className="rounded-2xl border border-slate-200/80 bg-white p-4 text-sm shadow-sm">
+      <summary className="cursor-pointer font-medium">Filtres · {selected.platform === "all" ? "Tous les réseaux" : selected.platform} · {filtered.length === 1 ? filtered[0].account_name : filtered.length + " comptes"}</summary>
+    <form className="mt-4 flex flex-wrap items-end gap-3">
       <input type="hidden" name="tenantId" value={tenantId} />
       <input type="hidden" name="preset" value="custom" />
       {(["from", "to"] as const).map(key => <label key={key}>{key === "from" ? "Du" : "Au"}
@@ -61,26 +68,26 @@ export default async function IntelligencePage({ searchParams }: { searchParams:
         </select>
       </label>
       <button className="rounded-xl border p-2">Appliquer</button>
-    </form>
+    </form></details>
 
     {deterministicBrief ? <>
-      <section className="space-y-5 rounded-2xl border bg-card p-5 shadow-soft">
+      <section className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
         <h2 className="text-xl font-semibold">{deterministicBrief.summary}</h2>
-        {deterministicBrief.score && <div className="flex flex-wrap items-center gap-4 rounded-xl bg-primary p-4 text-primary-foreground">
+        {deterministicBrief.score && <div className="flex flex-wrap items-center gap-4 rounded-xl bg-slate-50 p-4 text-slate-900">
           {deterministicBrief.score.split(" · ").map((part,i) =>
-            <span key={part} className={i === 1 ? "text-3xl font-bold" : "text-sm font-medium"}>{part}</span>)}
+            <span key={part} className={i === 1 ? "text-3xl font-semibold text-teal-800" : "text-sm font-medium"}>{part}</span>)}
         </div>}
         <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {deterministicBrief.indicators.map(({ label, value, change }) => <div key={label} className="rounded-xl bg-muted p-3">
             <dt className="text-sm">{label}</dt>
-            <dd className="text-xl font-semibold tabular-nums">{value}</dd>
-            <dd className="text-sm text-muted-foreground">{change}</dd>
+            <dd className="text-lg font-semibold tabular-nums sm:text-xl">{value}</dd>
+            <dd className={change.startsWith("+") ? "text-sm text-emerald-700" : change.startsWith("-") ? "text-sm text-rose-700" : "text-sm text-slate-500"}>{change}</dd>
           </div>)}
         </dl>
         {deterministicBrief.referenceLabel && <p className="text-xs text-muted-foreground">{deterministicBrief.referenceLabel}</p>}
         <h3 className="font-semibold">Trois priorités cette semaine</h3>
         <ol className="grid gap-4 md:grid-cols-3">
-          {deterministicBrief.recommendations.map((text,i) => <li key={i} className="border-t pt-3 text-sm">
+          {deterministicBrief.recommendations.map((text,i) => <li key={i} className="rounded-2xl border border-slate-200/80 bg-white p-4 text-sm leading-6 shadow-sm">
             <strong>{i+1}. </strong>{text}
             {deterministicBrief.links[i] && <a className="mt-2 block underline" href={deterministicBrief.links[i]} target="_blank" rel="noopener noreferrer">Voir la publication ↗</a>}
           </li>)}
@@ -91,13 +98,15 @@ export default async function IntelligencePage({ searchParams }: { searchParams:
     </> : <p>Aucun compte connecté pour cette sélection.</p>}
     <nav className="grid gap-3 sm:grid-cols-2">
       <a className="rounded-xl border p-4 hover:bg-muted" href={`/client/strategy?tenantId=${tenantId}`}>
-        <strong>Plan d’action &amp; calendrier ↗</strong>
+        <strong>Stratégie ↗</strong>
         <p className="text-sm">Objectifs, cadence et meilleurs créneaux.</p>
       </a>
       <a className="rounded-xl border p-4 hover:bg-muted" href={`/client/sponsoring?tenantId=${tenantId}`}>
-        <strong>Visibilité partenaires ↗</strong>
+        <strong>Sponsoring ↗</strong>
         <p className="text-sm">Suivi des sponsors, impressions et valorisation média.</p>
       </a>
     </nav>
   </main>;
 }
+
+export const dynamic = "force-dynamic";

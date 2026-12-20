@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { clientHref } from "@/lib/client-href";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -85,13 +86,6 @@ export function MobileNav({ isAdmin, signOutAction, pulse }: MobileNavProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const tenantId = searchParams.get("tenantId");
-
-  const resolveHref = (href: string) =>
-    href === "/client/intelligence" && pathname === "/client/dashboard" ? href + "?" + searchParams.toString() :
-    tenantId && href.startsWith("/client")
-      ? `${href}?tenantId=${encodeURIComponent(tenantId)}`
-      : href;
-
   return (
     <Sheet>
       <SheetTrigger asChild>
@@ -119,7 +113,7 @@ export function MobileNav({ isAdmin, signOutAction, pulse }: MobileNavProps) {
             return (
               <Link
                 key={item.href}
-                href={resolveHref(item.href)}
+                href={clientHref(item.href, pathname, searchParams)}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
                   "flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-colors",

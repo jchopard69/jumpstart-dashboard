@@ -95,7 +95,7 @@ export function buildCreativeIntelligence(posts: readonly SocialPost[]) {
   const byFormat = group(tracked, "format").map(([format, subset]) => ({
     format, rates: [rates(subset, "impressions"), rates(subset, "views")]
   }));
-  const top = tracked.filter(r => r.actions! > 0).sort((a,b) => b.actions! - a.actions!).slice(0, 3);
+  const top = tracked.filter(r => r.shares! > 0).sort((a,b) => b.shares! - a.shares!).slice(0, 3);
   return { sampleSize: measured.length, baseline, hooks, bands, winner, matrix, byFormat, top };
 }
 

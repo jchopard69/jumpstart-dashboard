@@ -1,144 +1,71 @@
-import Link from "next/link";
+import type { ClientStrategySnapshot } from "@/lib/client-strategy";
 import type { StrategyFrame } from "@/lib/strategy-auto-frame";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import type { ClientStrategySnapshot, StrategyActionItem } from "@/lib/client-strategy";
-import { splitStrategyLines } from "@/lib/client-strategy";
-import { Target } from "lucide-react";
 
-const STATUS_LABELS: Record<StrategyActionItem["status"], string> = {
-  recommended: "Recommandé",
-  planned: "Planifié",
-  in_progress: "En cours",
-  done: "Fait",
-  paused: "En pause",
-};
+const card = "rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6";
+const badge = "inline-block rounded-full bg-teal-50 px-3 py-1 text-xs font-medium text-teal-900";
+const owners = { jumpstart: "JumpStart", client: "Client", shared: "Partagé" };
+const statuses = { recommended: "À faire", planned: "À faire", in_progress: "En cours", done: "Fait", paused: "En pause" };
 
-const OWNER_LABELS: Record<StrategyActionItem["owner"], string> = {
-  jumpstart: "JumpStart",
-  client: "Client",
-  shared: "Partagé",
-};
-
-const PRIORITY_LABELS: Record<StrategyActionItem["priority"], string> = {
-  low: "Confort",
-  medium: "Important",
-  high: "Prioritaire",
-  critical: "Critique",
-};
-
-function formatMonth(value: string | null | undefined) {
-  if (!value) return "Dernier brief";
-  return new Date(value).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
-}
-
-function formatDate(value: string | null) {
-  if (!value) return null;
-  return new Date(value).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
-}
-
-function StrategyBlock({
-  title,
-  value,
-  icon,
-}: {
-  title: string;
-  value: string | null | undefined;
-  icon: React.ReactNode;
+export function StrategyOverview({ name, admin, tenantId, frame, snapshot }: {
+  name: string; admin: boolean; tenantId: string; frame: StrategyFrame; snapshot: ClientStrategySnapshot;
 }) {
-  const lines = splitStrategyLines(value);
-  if (!lines.length) return null;
-  return (
-    <Card className="card-surface p-5">
-      <div className="flex items-center gap-2">
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-primary/15 bg-primary/5 text-primary">
-          {icon}
-        </span>
-        <h3 className="text-sm font-semibold">{title}</h3>
+  const { profile, actionItems } = snapshot;
+  const actions = actionItems.length ? actionItems.map(a => ({
+    title: a.title, owner: owners[a.owner], status: statuses[a.status],
+    due: a.due_date ? a.due_date.split("-").reverse().join("/") : "Date à fixer",
+    result: a.expected_impact || "À préciser", reason: a.rationale,
+  })) : frame.actions.map(([title, owner, due, result]) => ({ title, owner, due, result, status: "À faire", reason: null }));
+
+  return <div className="space-y-9 break-words text-sm leading-6 text-slate-700 [overflow-wrap:anywhere]">
+    <header className="space-y-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="section-label">Stratégie · {name}</p>
+        <span className={badge}>{profile ? "Stratégie personnalisée" : "Proposition JumpStart"}</span>
+        {admin && <a className="font-medium underline underline-offset-4 sm:ml-auto" href={`/admin/clients/${tenantId}#strategy`}>Modifier la stratégie et les actions</a>}
       </div>
-      {lines.length > 0 ? (
-        <ul className="mt-4 space-y-2">
-          {lines.map((line) => (
-            <li key={line} className="text-sm leading-relaxed text-muted-foreground">
-              {line}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="mt-4 text-sm text-muted-foreground">À formaliser avec l'équipe JumpStart.</p>
-      )}
-    </Card>
-  );
-}
-
-export function StrategyOverview({ snapshot, frame, tenantId }: {
-  snapshot: ClientStrategySnapshot;
-  frame: StrategyFrame;
-  tenantId: string;
-}) {
-  const { scoreSummary: score, recommendedCadence: cadence } = frame;
-  const { profile, latestBrief, actionItems } = snapshot;
-  const fields = [{title:"Positionnement",value:profile?.positioning},{title:"Cibles prioritaires",value:profile?.target_audience},{title:"Objectifs du trimestre",value:profile?.current_quarter_objectives},{title:"Piliers éditoriaux",value:profile?.editorial_pillars},{title:"Offre à mettre en avant",value:profile?.offer_focus},{title:"Voix de marque",value:profile?.brand_voice},{title:"Note JumpStart",value:profile?.jumpstart_note}];
-  return <div className="review-app">
-    <header className="review-header">
-      <p className="review-eyebrow">Votre stratégie · 30 derniers jours</p>
-      <h1>La direction éditoriale</h1>
-      <Badge variant="outline">{frame.source === "auto_generated"
-        ? "Cadre auto-généré depuis vos données" : "Stratégie personnalisée + données live"}</Badge>
-      {frame.mention && cadence.postCount > 0 && <p className="review-small">{frame.mention}.</p>}
+      <h1 className="max-w-3xl text-2xl font-semibold tracking-tight text-slate-950 sm:text-4xl">{frame.cap}</h1>
+      {profile?.target_audience && <p>Public visé · {profile.target_audience}</p>}
     </header>
-    <div className="review-panel space-y-7">
-    {!cadence.postCount && <div className="review-empty">
-      <h2>Aucune publication observée sur les 30 derniers jours</h2>
-      <p>Les recommandations apparaîtront dès que des publications seront disponibles.</p>
-    </div>}
-    {cadence.postCount > 0 && <>
-      <section className="review-notice">
-        <h2>Score JumpStart v2</h2>
-        {score ? <div className="mt-3 grid items-center gap-4 md:grid-cols-3">
-          <strong className="text-3xl">{score.score}/100</strong>
-          <p>Point fort<br/><strong>{score.strength.label} · {Math.round(score.strength.value)}/100</strong></p>
-          <p>Levier prioritaire<br/><strong>{score.primaryLever.label} · {Math.round(score.primaryLever.value)}/100</strong></p>
-        </div> : <p>Métriques insuffisantes pour calculer le score.</p>}
-      </section>
-      <section className="card-surface grid gap-6 p-6 md:grid-cols-2">
-        <div><h2>Objectifs prioritaires</h2>
-          <ul className="mt-4 list-disc space-y-3 pl-5">{frame.priorityObjectives.map((goal,i) =>
-            <li key={i}>{goal}</li>)}</ul>
+    <section className="space-y-4">
+      <h2 className="text-xl font-semibold text-slate-950">Objectifs du trimestre</h2>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {frame.goals.map((goal,i) => <article className={card} key={i}>
+          <span className={badge}>{i < frame.savedGoals ? "Inscrit au plan" : "À valider"}</span>
+          <span className="ml-3 text-xs">Fin du trimestre</span>
+          <h3 className="mt-3 text-lg font-medium text-slate-950">{goal}</h3>
+        </article>)}
+      </div>
+    </section>
+    <section className="space-y-4">
+      <h2 className="text-xl font-semibold text-slate-950">Piliers éditoriaux</h2>
+      <ol className="grid gap-4 md:grid-cols-3">
+        {frame.pillars.map((pillar,i) => <li key={i} className={card}>
+          <span className="mb-2 block font-semibold text-teal-700">0{i+1}</span>{pillar}
+        </li>)}
+      </ol>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="rounded-2xl bg-slate-900 p-5 text-white"><h3 className="mb-2 font-semibold">Ce qu’on pousse ce mois-ci</h3>{frame.push}</div>
+        <div className="rounded-2xl bg-teal-50 p-5 text-teal-950"><h3 className="mb-2 font-semibold">Ce qu’on teste ce mois-ci</h3>{frame.test}</div>
+      </div>
+      <div className={card}>
+        <h3 className="mb-3 font-semibold">Rythme conseillé par semaine</h3>
+        {!frame.cadence.length && <p>Connectez un compte pour adapter le calendrier à chaque réseau.</p>}
+        {frame.cadence.map(c => <div key={c.network} className="grid gap-1 border-t py-3 sm:grid-cols-[8rem_1fr_1fr]">
+          <strong className="capitalize">{c.network}</strong>{c.rhythm}
+          <div className="text-teal-800">{c.slots.map((slot,i) => <p key={i}>{slot}</p>)}</div>
+        </div>)}
+      </div>
+    </section>
+    <section className="space-y-4">
+      <h2 className="text-xl font-semibold text-slate-950">Feuille de route sur 30 jours</h2>
+      {!actionItems.length && <p>Quatre propositions à valider ensemble en réunion.</p>}
+      <ol className="space-y-3">{actions.map((a,i) => <li key={i} className={card + " grid gap-3 md:grid-cols-[12rem_1fr]"}>
+        <div><span className={badge}>{a.status}</span><p className="mt-2 font-medium">{a.owner} · {a.due}</p></div>
+        <div><h3 className="text-base font-semibold text-slate-950">{a.title}</h3>
+          {a.reason && <p>{a.reason}</p>}
+          <p className="mt-2 text-slate-600">Résultat attendu · {a.result}</p>
         </div>
-        <div><h2>3 actions concrètes</h2><p className="review-small">Dès la semaine prochaine, par ordre de priorité</p>
-          <ol className="mt-4 list-decimal space-y-3 pl-5">{frame.concreteActions.map(action =>
-            <li key={action}>{action}</li>)}</ol>
-        </div>
-      </section>
-      <section>
-        <h2>Formats &amp; réseaux qui performent (Content DNA)</h2>
-        {!frame.winningFormats.length && <p>Aucun format ne se distingue par ses interactions mesurées.</p>}
-        <div className="mt-4 grid gap-4 md:grid-cols-2">{frame.winningFormats.map(format =>
-          <article className="card-surface space-y-2 p-5" key={format.label}>
-            <h3>{format.label}</h3>
-            <p>{format.avgEng.toLocaleString("fr-FR", {maximumFractionDigits: 2})} interactions en moyenne sur {format.n} posts</p>
-            <Badge variant="outline">{format.reliabilityLabel}</Badge>
-            {format.warning && <p className="review-small">{format.warning}</p>}
-          </article>)}</div>
-      </section>
-      <section className="card-surface space-y-3 p-6">
-        <h2>Rythme &amp; meilleurs créneaux</h2>
-        <p>Sur 30 jours, {cadence.postCount} {cadence.postCount === 1 ? "publication" : "publications"} sur {cadence.activeAccounts} {cadence.activeAccounts === 1 ? "compte actif" : "comptes actifs"}.
-          Cible proposée pour les 30 prochains jours <strong>{cadence.target} {cadence.target === 1 ? "publication" : "publications"}</strong>.</p>
-        {!cadence.slots.length && <p>Échantillon insuffisant pour recommander un créneau.</p>}
-        {cadence.slots.map(slot => <p key={slot.account + slot.window}>
-          <strong>{slot.account} · {slot.window}</strong><br/>
-          {slot.metric} · {slot.n} posts sur ce créneau parmi {slot.total} analysés.
-        </p>)}
-      </section>
-    </>}
-    <Link className="review-small underline" href={{pathname: "/client/intelligence", query: { tenantId }}}>
-      Approfondir l’analyse dans JumpStart Intelligence
-    </Link>
-    {profile?.monthly_focus && <section className="review-notice"><h3>Priorité du mois</h3><p>{profile.monthly_focus}</p></section>}
-    {latestBrief && <section className="card-surface p-6"><p className="review-eyebrow">Brief · {formatMonth(latestBrief.period_month)}</p><h2>{latestBrief.title}</h2><p className="mt-4 whitespace-pre-line">{latestBrief.executive_summary}</p><div className="mt-6 grid gap-6 md:grid-cols-3">{[{title:"Résultats à retenir",value:latestBrief.wins},{title:"Enseignements",value:latestBrief.learnings},{title:"Prochain focus",value:latestBrief.next_focus}].filter(f=>f.value).map(f=><div key={f.title}><h3>{f.title}</h3><p className="mt-2 whitespace-pre-line">{f.value}</p></div>)}</div></section>}
-    {actionItems.length>0 && <section><h2>Les décisions à suivre</h2><div className="mt-4 divide-y divide-border">{actionItems.map(item=><article key={item.id} className="py-5"><div className="flex flex-wrap gap-2"><Badge variant="outline">{STATUS_LABELS[item.status]}</Badge><span className="review-small">{OWNER_LABELS[item.owner]} · {PRIORITY_LABELS[item.priority]}{item.due_date?` · ${formatDate(item.due_date)}`:''}</span></div><h3 className="mt-3">{item.title}</h3>{item.rationale&&<p className="mt-2">{item.rationale}</p>}{item.expected_impact&&<p className="review-small mt-2">Objectif : {item.expected_impact}</p>}</article>)}</div></section>}
-    <section className="grid gap-5 md:grid-cols-2">{fields.map(f=><StrategyBlock key={f.title} title={f.title} value={f.value} icon={<Target className="h-4 w-4"/>}/>)}</section>
-  </div></div>;
+      </li>)}</ol>
+    </section>
+  </div>;
 }

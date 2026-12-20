@@ -60,15 +60,15 @@ export function AssistantChat({ scope, deterministicBrief, aiConfigured }: { det
     <h2 className="text-xl font-semibold">Questions rapides et synthèses</h2>
     {!aiConfigured && <p className="text-sm text-muted-foreground">Analyses générées en direct à partir de vos performances mesurées.</p>}
     <div className="grid gap-3 sm:grid-cols-2">
-      {prompts.map(prompt => <Button variant="outline" className="h-auto whitespace-normal justify-start p-4 text-left" key={prompt}
+      {prompts.map(prompt => <Button variant="outline" className="h-auto rounded-2xl border-slate-200/80 bg-white leading-6 shadow-sm hover:bg-teal-50 whitespace-normal justify-start p-4 text-left" key={prompt}
         disabled={busy} onClick={() => ask(prompt)}>{prompt}</Button>)}
     </div>
     <div role="log" className="space-y-5 break-words">
       {turns.map((turn, i) => <article key={i} className="space-y-4">
         <h2 className="ml-auto w-fit max-w-[90%] rounded-2xl bg-primary p-4 text-primary-foreground">{turn.question}</h2>
-        <div className="space-y-5 rounded-2xl border bg-card p-5 shadow-soft">
+        <div className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
           <p className="font-semibold">{turn.summary}</p>
-          <p className="whitespace-pre-line">{turn.answer}</p>
+          <p className="whitespace-pre-line leading-7">{turn.answer}</p>
           {!!turn.recommendations.length && <section><h3 className="font-semibold">Actions à tester</h3>
             <ol className="list-decimal space-y-2 pl-5">{turn.recommendations.map((item, k) => <li key={k}>{item}</li>)}</ol></section>}
           {!!turn.limitations.length && <aside className="rounded-xl bg-muted p-4 text-sm">
@@ -80,7 +80,7 @@ export function AssistantChat({ scope, deterministicBrief, aiConfigured }: { det
       </article>)}
     </div>
     {error && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
-    <form className="space-y-3 rounded-2xl border bg-card p-4 shadow-soft" onSubmit={event => { event.preventDefault(); ask(question); }}>
+    <form className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm" onSubmit={event => { event.preventDefault(); ask(question); }}>
       <label htmlFor="question" className="font-medium">Votre question</label>
       <textarea id="question" className="w-full resize-y rounded-xl border bg-background p-3" rows={3}
         placeholder="Que puis-je améliorer sur mes prochaines publications ?" maxLength={1000} value={question}
