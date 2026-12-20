@@ -15,13 +15,14 @@ const fail = (status: number, error: string) => Response.json({ error }, { statu
 export async function POST(request: Request) {
   if (process.env.AI_ASSISTANT_ENABLED !== "true") return fail(503, "L’assistant IA est désactivé.");
   const provider = selectProvider();
-  if (!provider) return fail(503, "Aucune clé API IA configurée. Ajoutez GEMINI_API_KEY (Google AI Studio), OPENAI_API_KEY ou ANTHROPIC_API_KEY.");
+  if (!provider) return fail(503, "L’assistant est temporairement indisponible.");
   try {
     const client = createSupabaseServerClient();
     const input = requestSchema.safeParse(await request.json().catch(() => null));
     const access = await authorize(client, input.data?.tenantId, getUserTenants);
     if (access.status !== 200) return fail(access.status, "Accès à cet espace refusé.");
     if (!input.success) return fail(400, "Vérifiez la question et les filtres.");
+    if (access.tenantId !== input.data.tenantId) return fail(403, "Espace invalide.");
     const { tenantId, profile } = access;
     const { question, platform, accountId, preset, from, to } = input.data;
     const scope = { client, tenantId, profile };

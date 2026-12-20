@@ -12,3 +12,13 @@ test("Les deux menus ouvrent Intelligence et l’ancienne page redirige avec les
   assert.ok(legacy.includes("Object.entries(searchParams)"));
   assert.ok(legacy.includes('redirect(query ? `/client/intelligence?${query}` : "/client/intelligence")'));
 });
+
+import { clientHref } from "../lib/client-href";
+
+test("Les menus transmettent les filtres utiles et conservent le client", () => {
+  const params = new URLSearchParams("tenantId=a&from=&preset=last_month&accountId=&to=");
+  assert.equal(clientHref("/client/intelligence", "/client/dashboard", params),
+    "/client/intelligence?tenantId=a&preset=last_month");
+  assert.equal(clientHref("/client/strategy", "/client/dashboard", params), "/client/strategy?tenantId=a");
+  assert.equal(clientHref("/client/sponsoring", "/client/strategy", params), "/client/sponsoring?tenantId=a");
+});

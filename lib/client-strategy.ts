@@ -68,7 +68,7 @@ export async function fetchClientStrategySnapshot(params: {
     briefQuery.eq("is_published", true);
   }
 
-  const [{ data: profile }, { data: briefs }, { data: actionItems }] = await Promise.all([
+  const [{ data: profile, error: profileError }, { data: briefs }, { data: actionItems, error: actionsError }] = await Promise.all([
     supabase
       .from("client_strategy_profiles")
       .select("*")
@@ -83,6 +83,10 @@ export async function fetchClientStrategySnapshot(params: {
       .order("created_at", { ascending: false })
       .limit(12),
   ]);
+
+  for (const error of [profileError, actionsError]) {
+    if (error && !["42P01", "PGRST205"].includes(error.code)) throw error;
+  }
 
   return {
     profile: (profile as StrategyProfile | null) ?? null,

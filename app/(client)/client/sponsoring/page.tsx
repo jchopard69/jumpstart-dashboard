@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { sponsoringAccess } from "@/lib/sponsoring/access";
 import { buildSponsoringReport, type Sponsor } from "@/lib/sponsoring/engine";
 import { SponsoringWorkspace } from "@/components/sponsoring/sponsoring-workspace";
@@ -7,7 +8,11 @@ export default async function SponsoringPage({ searchParams }: {
   searchParams: { days?: string; tenantId?: string }
 }) {
   const access = await sponsoringAccess(searchParams.tenantId);
-  if (access.status !== 200) return <p>Sélectionnez un espace client accessible.</p>;
+  if (access.status !== 200) return <p>Ce client est indisponible.</p>;
+  if (access.profile.role === "agency_admin" && searchParams?.tenantId !== access.tenantId) {
+    const query = new URLSearchParams({ ...searchParams, tenantId: access.tenantId });
+    redirect("/client/sponsoring?" + query);
+  }
   const { client, tenantId } = access;
   const days = searchParams.days === "90" ? 90 : 30;
   const end = new Date();
@@ -23,7 +28,7 @@ export default async function SponsoringPage({ searchParams }: {
     if (error) return <section className="rounded-xl bg-white p-6">
       <h1 className="text-xl font-semibold">Sponsoring</h1>
       {["42P01", "PGRST205"].includes(error.code)
-        ? "Module en attente de la migration 0016_sponsoring.sql."
+        ? "Le suivi des partenaires est temporairement indisponible."
         : "Chargement des partenaires impossible. Réessayez ultérieurement."}
     </section>;
     sponsors.push(...data);
@@ -41,3 +46,5 @@ export default async function SponsoringPage({ searchParams }: {
   return <SponsoringWorkspace key={tenantId} tenantId={tenantId} days={days}
     report={buildSponsoringReport(sponsors, posts)} />;
 }
+
+export const dynamic = "force-dynamic";

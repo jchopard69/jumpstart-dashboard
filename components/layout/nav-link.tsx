@@ -1,5 +1,6 @@
 "use client";
 
+import { clientHref } from "@/lib/client-href";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -15,15 +16,9 @@ export function NavLink({ href, children, className }: NavLinkProps) {
   const searchParams = useSearchParams();
   const isActive = pathname === href || pathname.startsWith(href + "/");
 
-  // Preserve tenantId across client pages so admin context isn't lost
-  const tenantId = searchParams.get("tenantId");
-  const resolvedHref = href === "/client/intelligence" && pathname === "/client/dashboard" ? href + "?" + searchParams.toString() : tenantId && href.startsWith("/client")
-    ? `${href}?tenantId=${encodeURIComponent(tenantId)}`
-    : href;
-
   return (
     <Link
-      href={resolvedHref}
+      href={clientHref(href, pathname, searchParams)}
       aria-current={isActive ? "page" : undefined}
       className={cn(
         "nav-pill transition-colors",

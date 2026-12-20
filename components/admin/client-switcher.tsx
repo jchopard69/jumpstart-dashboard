@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useMemo } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search, ChevronDown, ExternalLink, Settings, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { PLATFORM_ICONS } from "@/lib/types";
@@ -29,6 +29,7 @@ export function ClientSwitcher({ clients, compact, currentTenantId }: ClientSwit
   const [activeIndex, setActiveIndex] = useState(0);
   const router = useRouter();
   const pathname = usePathname();
+  const selected = useSearchParams().get("tenantId") || currentTenantId;
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -116,7 +117,7 @@ export function ClientSwitcher({ clients, compact, currentTenantId }: ClientSwit
         }`}
       >
         <Users className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-        <span className="truncate">{clients.find(client=>client.id===currentTenantId)?.name ?? (compact ? "Choisir un client" : "Accès rapide client")}</span>
+        <span className="truncate">{clients.find(client=>client.id===selected)?.name ?? (compact ? "Choisir un client" : "Accès rapide client")}</span>
         <ChevronDown className={`ml-auto h-3.5 w-3.5 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
 

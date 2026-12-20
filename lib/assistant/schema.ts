@@ -1,11 +1,11 @@
 import { z } from "zod";
 
 export const filters = z.object({
-  preset: z.enum(["last_7_days", "last_30_days", "last_90_days", "last_365_days", "this_month", "last_month", "custom"]).default("last_month"),
-  platform: z.enum(["all", "youtube", "instagram", "facebook", "twitter", "linkedin", "tiktok"]).default("all"),
-  accountId: z.union([z.literal("all"), z.string().uuid()]).default("all"),
-  from: z.string().date().optional(),
-  to: z.string().date().optional()
+  preset: z.preprocess(v => v === "" ? undefined : v, z.enum(["last_7_days", "last_30_days", "last_90_days", "last_365_days", "this_month", "last_month", "custom"]).default("last_month")),
+  platform: z.preprocess(v => v === "" ? undefined : v, z.enum(["all", "youtube", "instagram", "facebook", "twitter", "linkedin", "tiktok"]).default("all")),
+  accountId: z.preprocess(v => v === "" ? undefined : v, z.union([z.literal("all"), z.string().uuid()]).default("all")),
+  from: z.preprocess(v => v === "" ? undefined : v, z.string().date().optional()),
+  to: z.preprocess(v => v === "" ? undefined : v, z.string().date().optional())
 });
 export const requestSchema = filters.extend({
   tenantId: z.string().uuid(),

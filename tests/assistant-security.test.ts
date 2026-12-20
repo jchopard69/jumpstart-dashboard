@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { authorize } from "../lib/assistant/access";
 import { cleanCaption } from "../lib/assistant/context";
-import { requestSchema } from "../lib/assistant/schema";
+import { filters, requestSchema } from "../lib/assistant/schema";
 
 function db(user: { id: string } | null) {
   return {
@@ -27,4 +27,40 @@ test("Les questions vides, excessives et les identités fournies par le client s
   const tenantId = crypto.randomUUID();
   for (const question of [" ", "x".repeat(1001)]) assert.ok(!requestSchema.safeParse({ tenantId, question }).success);
   assert.ok(!requestSchema.safeParse({ tenantId, question: "Test", userId: "admin" }).success);
+});
+
+test("Intelligence et Sponsoring utilisent le premier client actif puis respectent les préférences valides", async () => {
+  async function resolve(requested?: string, cookie?: string, tenant_id?: string) {
+    const order: string[] = [];
+    const query = {
+      data: ["a", "b", "c"].map(id => ({ id, name: id })),
+      select() { return this; },
+      eq(key: string, value: boolean) {
+        assert.deepEqual([key, value], ["is_active", true]);
+        return this;
+      },
+      order(key: string) { order.push(key); return this; },
+    };
+    const client = {
+      auth: { getUser: async () => ({ data: { user: { id: "u" } } }) },
+      from: (table: string) => table === "tenants" ? query : {
+        select: () => ({ eq: () => ({ single: () => ({ data: { id: "u", role: "agency_admin", tenant_id } }) }) }),
+      },
+    } as unknown as Parameters<typeof authorize>[0];
+    const access = await authorize(client, requested, async () => assert.fail(), cookie);
+    assert.deepEqual(order, ["is_demo", "name", "id"]);
+    assert.equal(access.status, 200);
+    return access.tenantId;
+  }
+  assert.equal(await resolve(), "a");
+  assert.equal(await resolve("x", "y", "c"), "c");
+  assert.equal(await resolve("x", "b", "c"), "b");
+  assert.equal(await resolve("c", "b", "a"), "c");
+});
+
+test("Les filtres vides reprennent les valeurs par défaut", () => {
+  const parsed = filters.parse({ preset: "", from: "", to: "", accountId: "", platform: "" });
+  assert.deepEqual([parsed.preset, parsed.from, parsed.to, parsed.accountId, parsed.platform],
+    ["last_month", undefined, undefined, "all", "all"]);
+  assert.equal(filters.safeParse({ from: "hier" }).success, false);
 });
