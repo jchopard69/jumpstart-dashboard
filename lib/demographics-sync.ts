@@ -10,7 +10,7 @@ import { fetchLinkedInDemographics } from "@/lib/social-platforms/linkedin/api";
 import type { DemographicEntry } from "@/lib/demographics-queries";
 import type { Platform } from "@/lib/types";
 
-export async function syncDemographics(tenantId: string): Promise<void> {
+export async function syncDemographics(tenantId: string, accountIds?: string[]): Promise<void> {
   const supabase = createSupabaseServiceClient();
 
   const { data: accounts, error } = await supabase
@@ -37,6 +37,7 @@ export async function syncDemographics(tenantId: string): Promise<void> {
   const secret = process.env.ENCRYPTION_SECRET;
 
   for (const account of accounts) {
+    if (accountIds && !accountIds.includes(account.id)) continue;
     try {
       let accessToken: string | null = null;
 

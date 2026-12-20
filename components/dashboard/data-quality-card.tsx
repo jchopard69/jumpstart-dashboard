@@ -114,6 +114,30 @@ export function DataQualityCard({ quality }: DataQualityCardProps) {
         </div>
       )}
 
+      {quality.accountQuality && quality.accountQuality.length > 0 && (
+        <div className="mt-5 divide-y text-sm">
+          <h3 className="pb-2 font-semibold">Fraîcheur et couverture par compte</h3>
+          {quality.accountQuality.map(account => (
+            <div key={account.id} className="flex flex-wrap justify-between gap-2 py-3">
+              <div>
+                <strong>{account.name}</strong> · {account.platform}
+                <p className="text-xs text-muted-foreground">
+                  {account.freshness === "missing" ? "Aucune synchronisation réussie" :
+                    `Dernier succès le ${new Date(account.lastSuccessAt!).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}`}
+                </p>
+              </div>
+              <div>
+                {{ fresh: "À jour", stale: "Données anciennes", missing: "Données à vérifier" }[account.freshness]}
+                {account.status === "failed" && " · Dernier essai en échec"}
+                {account.status === "partial" && " · Collecte partielle"}
+                {account.status === "running" && " · En cours"}
+                <p className="text-xs">{account.coveredDays}/{quality.expectedDays} jours couverts ({account.coverage} %)</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {quality.actions.length > 0 && (
         <div className="mt-5 rounded-xl border border-border/60 bg-muted/20 p-3">
           <p className="text-xs font-semibold text-foreground">Actions recommandées</p>

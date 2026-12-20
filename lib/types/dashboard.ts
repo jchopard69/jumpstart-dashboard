@@ -126,7 +126,7 @@ export type DocumentData = {
 };
 
 export type SyncStatusInfo = {
-  status: "success" | "failed" | "running" | "idle";
+  status: "success" | "partial" | "failed" | "running" | "idle";
   finished_at: string | null;
 };
 

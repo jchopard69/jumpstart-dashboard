@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { computeJumpStartScore } from "../lib/scoring.ts";
+import { computeJumpStartScore, SCORE_VERSION } from "../lib/scoring.ts";
 
 test("computeJumpStartScore penalizes missing reach when followers exist", () => {
   const score = computeJumpStartScore({
@@ -54,4 +54,19 @@ test("computeJumpStartScore uses restored reach in the global score", () => {
 
   assert.ok(withReach.global > withoutReach.global);
   assert.ok((withReach.subScores.find((item) => item.key === "reach")?.value ?? 0) > 0);
+});
+
+test("le score v2 explique la note et le gain pondéré", () => {
+  const score = computeJumpStartScore({
+    followers: 1000, views: 1000, reach: 0, engagements: 60, postsCount: 0,
+    prevFollowers: 1000, prevViews: 900, prevReach: 700, prevEngagements: 50, prevPostsCount: 10, periodDays: 30,
+  });
+  assert.equal(SCORE_VERSION, "v2");
+  assert.equal(score.version, SCORE_VERSION);
+  assert.equal(score.subScores.reduce((sum, p) => sum + p.weight, 0), 100);
+  assert.equal(Math.round(score.subScores.reduce((sum, p) => sum + p.contribution, 0)), score.global);
+  assert.equal(score.strength.key, "engagement");
+  assert.equal(score.strength.status, "fort");
+  assert.equal(score.primaryLever.key, "reach");
+  assert.equal(score.primaryLever.status, "levier");
 });

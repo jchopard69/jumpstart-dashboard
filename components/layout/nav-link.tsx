@@ -17,7 +17,7 @@ export function NavLink({ href, children, className }: NavLinkProps) {
 
   // Preserve tenantId across client pages so admin context isn't lost
   const tenantId = searchParams.get("tenantId");
-  const resolvedHref = tenantId && href.startsWith("/client")
+  const resolvedHref = href === "/client/intelligence" && pathname === "/client/dashboard" ? href + "?" + searchParams.toString() : tenantId && href.startsWith("/client")
     ? `${href}?tenantId=${encodeURIComponent(tenantId)}`
     : href;
 

@@ -22,7 +22,11 @@ export async function saveScoreSnapshot(
       snapshot_date: today,
       global_score: score.global,
       grade: score.grade,
-      sub_scores: score.subScores,
+      sub_scores: score.subScores.map(pillar => ({
+        ...pillar, version: score.version,
+        isStrength: pillar.key === score.strength.key,
+        isPrimaryLever: pillar.key === score.primaryLever.key && pillar.score < 100,
+      })),
       period_days: periodDays,
     },
     { onConflict: "tenant_id,snapshot_date" }
@@ -34,10 +38,13 @@ export async function saveScoreSnapshot(
 }
 
 export type ScoreSnapshotRow = {
+  version: string;
+  variation: number | null;
+  period_days: number;
   snapshot_date: string;
   global_score: number;
   grade: string;
-  sub_scores: Array<{ key: string; label: string; value: number; weight: number }>;
+  sub_scores: Array<{ key: string; label: string; value: number; weight: number; version?: string; contribution?: number; isStrength?: boolean; isPrimaryLever?: boolean }>;
 };
 
 /**
@@ -53,7 +60,7 @@ export async function fetchScoreHistory(
 
   const { data, error } = await supabase
     .from("score_snapshots")
-    .select("snapshot_date,global_score,grade,sub_scores")
+    .select("snapshot_date,global_score,grade,period_days,sub_scores")
     .eq("tenant_id", tenantId)
     .gte("snapshot_date", since.toISOString().slice(0, 10))
     .order("snapshot_date", { ascending: true });
@@ -63,5 +70,12 @@ export async function fetchScoreHistory(
     return [];
   }
 
-  return (data ?? []) as ScoreSnapshotRow[];
+  const rows = (data ?? []) as Omit<ScoreSnapshotRow, "version" | "variation">[];
+  const versionOf = (row: typeof rows[number]) => row.sub_scores?.[0]?.version ?? "v1";
+  return rows.map((row, index) => {
+    const previous = rows[index - 1];
+    const version = versionOf(row);
+    const comparable = previous && versionOf(previous) === version && previous.period_days === row.period_days;
+    return { ...row, version, variation: comparable ? row.global_score - previous.global_score : null };
+  });
 }

@@ -17,3 +17,10 @@ export function buildDailySeries(metrics: DashboardMetric[], key: "followers" | 
     return [...stocks.values()].reduce((sum, value) => sum + value, 0);
   });
 }
+
+/** Une mesure absente sur toute la comparaison peut être indisponible sur ce réseau. */
+export function hasDailyGaps(rows: Pick<DashboardMetric, "date" | "views" | "reach" | "engagements">[], expectedDays: number) {
+  if (new Set(rows.map(row => row.date)).size !== expectedDays) return true;
+  return (["views", "reach", "engagements"] as const).some(key =>
+    rows.some(row => row[key] != null) && rows.some(row => row[key] == null));
+}

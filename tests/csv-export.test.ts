@@ -77,5 +77,10 @@ test("buildMetricCsvRows flags rows that need data repair", () => {
 
 test("toCsv escapes commas and quotes", () => {
   const csv = toCsv([{ Name: 'Client, "Premium"', Value: 12 }]);
-  assert.equal(csv, 'Name,Value\n"Client, ""Premium""",12');
+  assert.equal(csv, '\uFEFFName,Value\n"Client, ""Premium""",12');
+});
+
+test("Excel conserve les accents et les nombres négatifs sans exécuter de formule", () => {
+  const csv = toCsv(["=A1","+A1","-A1","@A1","  =A1",-12,-1.2,"-42",null,undefined,NaN,'a\rb\n"c"'].map(v => ({ Légende: v })));
+  assert.equal(csv, '\uFEFFLégende\n\'=A1\n\'+A1\n\'-A1\n\'@A1\n\'  =A1\n-12\n-1.2\n-42\n\n\n\n"a\rb\n""c"""');
 });

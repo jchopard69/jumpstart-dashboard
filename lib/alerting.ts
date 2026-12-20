@@ -1,6 +1,8 @@
-type MetricKey = "followers" | "views" | "reach" | "engagements";
+import { isCollectionIncomplete, type AlertDataQuality } from "./dashboard-data-quality";
 
-type MetricTotals = Record<MetricKey, number>;
+type MetricKey = "followers" | "views" | "reach" | "engagements" | "postsCount";
+
+type MetricTotals = Record<Exclude<MetricKey, "postsCount">, number> & { postsCount?: number };
 
 type MetricAlertConfig = {
   label: string;
@@ -43,6 +45,7 @@ function buildMetricDropRecommendation(drops: MetricDropDetail[]) {
 }
 
 const METRIC_ALERT_CONFIG: Record<MetricKey, MetricAlertConfig> = {
+  postsCount: { label: "Publications", minPreviousValue: 5, minDropPercent: 20 },
   followers: {
     label: "Abonnés",
     minPreviousValue: 100,
@@ -73,10 +76,13 @@ function calculatePercentChange(current: number, previous: number): number {
 export function detectMetricDrops(params: {
   current: MetricTotals;
   previous: MetricTotals;
+  dataQuality?: AlertDataQuality;
 }): MetricDropDetail[] {
+  if (isCollectionIncomplete(params.dataQuality)) return [];
   const details: MetricDropDetail[] = [];
 
   for (const key of Object.keys(METRIC_ALERT_CONFIG) as MetricKey[]) {
+    if (params.current[key] == null || params.previous[key] == null) continue;
     const config = METRIC_ALERT_CONFIG[key];
     const previous = Math.max(0, params.previous[key] ?? 0);
     const current = Math.max(0, params.current[key] ?? 0);
@@ -105,11 +111,19 @@ export function detectMetricDrops(params: {
 export function buildMetricDropAlert(params: {
   current: MetricTotals;
   previous: MetricTotals;
+  dataQuality?: AlertDataQuality;
 }): {
   title: string;
   message: string;
   metadata: Record<string, unknown>;
 } | null {
+  if (isCollectionIncomplete(params.dataQuality)) {
+    return {
+      title: "Collecte à vérifier",
+      message: "Données incomplètes ou en retard. La comparaison est suspendue jusqu’à la prochaine collecte complète.",
+      metadata: { type: "data_quality", reason: "sync_incomplete", recommended_action: "Vérifier la synchronisation des comptes." },
+    };
+  }
   const drops = detectMetricDrops(params);
   if (drops.length === 0) {
     return null;
@@ -145,6 +159,7 @@ export function buildMetricDropAlert(params: {
 
 export function buildScoreDropAlert(params: {
   currentScore: number;
+  dataQuality?: AlertDataQuality;
   previousScore: number | null;
   currentGrade?: string | null;
   previousGrade?: string | null;
@@ -154,6 +169,7 @@ export function buildScoreDropAlert(params: {
   message: string;
   metadata: Record<string, unknown>;
 } | null {
+  if (isCollectionIncomplete(params.dataQuality)) return null;
   const {
     currentScore,
     previousScore,

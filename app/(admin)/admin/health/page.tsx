@@ -1,3 +1,5 @@
+import { AdminSyncHealthCard } from "@/components/admin/admin-sync-health-card";
+import { fetchAdminSyncHealth } from "@/lib/admin-sync-health";
 import type { Metadata } from "next";
 import { getSessionProfile, requireAdmin } from "@/lib/auth";
 import { createSupabaseServiceClient } from "@/lib/supabase/server";
@@ -35,7 +37,7 @@ function getStatusBadge(status: string | null) {
     case "running":
       return <Badge variant="warning">En cours</Badge>;
     default:
-      return <Badge variant="secondary">—</Badge>;
+      return <Badge variant="secondary">N/D</Badge>;
   }
 }
 
@@ -44,7 +46,7 @@ export default async function AdminHealthPage() {
   requireAdmin(profile);
   const supabase = createSupabaseServiceClient();
 
-  const [{ data: latestLog }, { data: failed }, { data: tenants }, { data: accountsNeedingAction }, { data: recentNotifications }] = await Promise.all([
+  const [{ data: latestLog }, { data: failed }, { data: tenants }, health, { data: recentNotifications }] = await Promise.all([
     supabase
       .from("sync_logs")
       .select("status,started_at,finished_at,error_message")
@@ -62,12 +64,7 @@ export default async function AdminHealthPage() {
       .select("id,name,slug,is_active")
       .eq("is_active", true)
       .order("name"),
-    supabase
-      .from("social_accounts")
-      .select("id,tenant_id,platform,account_name,auth_status,last_error,last_sync_at")
-      .in("auth_status", ["expired", "revoked"])
-      .order("updated_at", { ascending: false })
-      .limit(50),
+    fetchAdminSyncHealth(supabase, new Date()),
     supabase
       .from("notifications")
       .select("id,tenant_id,type,title,is_read,created_at")
@@ -107,27 +104,14 @@ export default async function AdminHealthPage() {
   }
 
   const actionAccountsByTenant = new Map<string, number>();
-  const actionAccountDetailsByTenant = new Map<string, Array<{ id: string; platform: string; account_name: string | null; auth_status: string; last_error: string | null }>>();
-  for (const acc of accountsNeedingAction ?? []) {
-    if (!acc.tenant_id) continue;
-    const id = String(acc.tenant_id);
-    actionAccountsByTenant.set(id, (actionAccountsByTenant.get(id) ?? 0) + 1);
-    const arr = actionAccountDetailsByTenant.get(id) ?? [];
-    arr.push({
-      id: String(acc.id),
-      platform: String(acc.platform ?? ""),
-      account_name: (acc.account_name as string | null) ?? null,
-      auth_status: String(acc.auth_status ?? ""),
-      last_error: (acc.last_error as string | null) ?? null,
-    });
-    actionAccountDetailsByTenant.set(id, arr);
+  for (const { tenantId } of health.alerts ?? []) {
+    actionAccountsByTenant.set(tenantId, (actionAccountsByTenant.get(tenantId) ?? 0) + 1);
   }
 
   const tenantRows = (tenants ?? []).map((t) => {
     const lastSync = lastSyncByTenant.get(t.id);
     const unread = unreadByTenant.get(t.id) ?? 0;
     const actionAccounts = actionAccountsByTenant.get(t.id) ?? 0;
-    const actionAccountDetails = actionAccountDetailsByTenant.get(t.id) ?? [];
     return {
       id: t.id,
       name: t.name,
@@ -135,7 +119,6 @@ export default async function AdminHealthPage() {
       lastSync,
       unread,
       actionAccounts,
-      actionAccountDetails,
     };
   });
 
@@ -155,6 +138,8 @@ export default async function AdminHealthPage() {
           <Badge variant="secondary">État système</Badge>
         </div>
       </section>
+
+      <AdminSyncHealthCard {...health} />
 
       <Card className="card-surface p-6 fade-in-up">
         <h2 className="section-title">Statut des crons</h2>
@@ -179,7 +164,7 @@ export default async function AdminHealthPage() {
         <div className="flex items-center justify-between gap-4">
           <div>
             <h2 className="section-title">Tenants à surveiller</h2>
-            <p className="text-sm text-muted-foreground">Connexions expirées, notifs non lues, derniers échecs.</p>
+            <p className="text-sm text-muted-foreground">Connexions à vérifier, notifs non lues, derniers échecs.</p>
           </div>
           <Badge variant={needsAttention.length > 0 ? "warning" : "success"}>
             {needsAttention.length > 0 ? `${needsAttention.length} attention` : "Tout OK"}
@@ -193,7 +178,7 @@ export default async function AdminHealthPage() {
                 <div className="min-w-0">
                   <p className="text-sm font-semibold truncate">{row.name}</p>
                   <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-                    Dernière sync: {row.lastSync?.finished_at ? formatRelative(row.lastSync.finished_at) : "—"}
+                    Dernière sync: {row.lastSync?.finished_at ? formatRelative(row.lastSync.finished_at) : "N/D"}
                     {row.lastSync?.status ? ` · ${row.lastSync.status}` : ""}
                   </p>
                 </div>
@@ -216,33 +201,6 @@ export default async function AdminHealthPage() {
                 </div>
               </div>
 
-              {row.actionAccountDetails.length > 0 && (
-                <div className="mt-3 space-y-2 rounded-xl border border-amber-200/60 bg-amber-50/60 p-3">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-700">
-                    Comptes à reconnecter
-                  </p>
-                  <div className="space-y-1.5">
-                    {row.actionAccountDetails.slice(0, 6).map((acc) => (
-                      <div key={acc.id} className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-xs text-amber-900">
-                          <span className="font-medium">{acc.platform}</span>
-                          {acc.account_name ? <span className="text-amber-800"> · {acc.account_name}</span> : null}
-                          <span className="text-amber-700"> · {acc.auth_status}</span>
-                        </p>
-                        <a href={`/admin/clients/${row.id}`} className="text-xs font-medium text-amber-800 underline underline-offset-4">
-                          Reconnecter
-                        </a>
-                        {acc.last_error ? (
-                          <p className="w-full text-[11px] text-amber-800/90 line-clamp-1">Dernière erreur : {acc.last_error}</p>
-                        ) : null}
-                      </div>
-                    ))}
-                    {row.actionAccountDetails.length > 6 && (
-                      <p className="text-[11px] text-amber-800/90">+{row.actionAccountDetails.length - 6} autre(s)…</p>
-                    )}
-                  </div>
-                </div>
-              )}
             </div>
           ))}
         </div>

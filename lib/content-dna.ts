@@ -5,7 +5,8 @@
  * Analyzes: best format, best posting time, caption length impact.
  */
 
-import type { Platform } from "./types";
+import { describeSample } from "./content-performance";
+import { PLATFORM_LABELS, type Platform } from "./types";
 
 export type ContentPattern = {
   id: string;
@@ -17,6 +18,8 @@ export type ContentPattern = {
 };
 
 export type ContentDnaResult = {
+  byFormat: FormatStats[];
+  byFormatPlatform: FormatStats[];
   patterns: ContentPattern[];
   topFormat: string | null;
   bestTimeWindow: string | null;
@@ -27,14 +30,14 @@ export type ContentDnaResult = {
 export type ContentDnaInput = {
   posts: Array<{
     platform?: Platform;
-    media_type?: string;
+    media_type?: string | null;
     posted_at?: string | null;
     caption?: string | null;
     metrics?: { impressions?: number; views?: number; engagements?: number; likes?: number; comments?: number; shares?: number } | null;
   }>;
 };
 
-function normalizeMediaType(type?: string): string {
+function normalizeMediaType(type?: string | null): string {
   if (!type) return "other";
   const lower = type.toLowerCase();
   if (lower.includes("reel")) return "reel";
@@ -47,7 +50,7 @@ function normalizeMediaType(type?: string): string {
 }
 
 const TYPE_LABELS: Record<string, string> = {
-  reel: "Reels", video: "Vidéos", image: "Images",
+  other: "Autres", reel: "Reels", video: "Vidéos", image: "Images",
   carousel: "Carrousels", text: "Publications texte", link: "Liens",
 };
 
@@ -56,23 +59,20 @@ function getPostEng(post: ContentDnaInput["posts"][number]): number {
   return post.metrics.engagements ?? (post.metrics.likes ?? 0) + (post.metrics.comments ?? 0) + (post.metrics.shares ?? 0);
 }
 
-function getPostViews(post: ContentDnaInput["posts"][number]): number {
-  if (!post.metrics) return 0;
-  return post.metrics.impressions ?? post.metrics.views ?? 0;
-}
-
 /**
  * Analyze top posts and extract 2-3 winning content patterns
  */
 export function analyzeContentDna(input: ContentDnaInput): ContentDnaResult {
   const patterns: ContentPattern[] = [];
   const { posts } = input;
+  const byFormat = groupFormats(posts, false);
+  const byFormatPlatform = groupFormats(posts, true);
 
   if (posts.length < 3) {
-    return { patterns: [], topFormat: null, bestTimeWindow: null, optimalCaptionLength: null, postsAnalyzed: posts.length };
+    return { byFormat, byFormatPlatform, patterns: [], topFormat: null, bestTimeWindow: null, optimalCaptionLength: null, postsAnalyzed: posts.length };
   }
 
-  const formatPattern = analyzeFormats(posts);
+  const formatPattern = analyzeFormats(posts, byFormat);
   const timingPattern = analyzeTiming(posts);
   const captionPattern = analyzeCaptionLength(posts);
 
@@ -84,6 +84,7 @@ export function analyzeContentDna(input: ContentDnaInput): ContentDnaResult {
   patterns.sort((a, b) => b.strength - a.strength);
 
   return {
+    byFormat, byFormatPlatform,
     patterns: patterns.slice(0, 3),
     topFormat: formatPattern ? formatPattern.label : null,
     bestTimeWindow: timingPattern ? timingPattern.label : null,
@@ -92,29 +93,35 @@ export function analyzeContentDna(input: ContentDnaInput): ContentDnaResult {
   };
 }
 
-function analyzeFormats(posts: ContentDnaInput["posts"]): ContentPattern | null {
-  const byType = new Map<string, { count: number; totalEng: number; totalViews: number }>();
+type FormatStats = ReturnType<typeof groupFormats>[number];
 
+function groupFormats(posts: ContentDnaInput["posts"], split: boolean) {
+  const groups = new Map<string, { type: string; platform?: Platform; count: number; totalEng: number; measured: number }>();
   for (const post of posts) {
     const type = normalizeMediaType(post.media_type);
-    if (type === "other") continue;
-    const existing = byType.get(type) ?? { count: 0, totalEng: 0, totalViews: 0 };
-    existing.count++;
-    existing.totalEng += getPostEng(post);
-    existing.totalViews += getPostViews(post);
-    byType.set(type, existing);
+    const platform = split ? post.platform : undefined;
+    if (split && !platform) continue;
+    const key = JSON.stringify([type, platform]);
+    const group = groups.get(key) ?? { type, platform, count: 0, totalEng: 0, measured: 0 };
+    group.count++;
+    const m = post.metrics;
+    if (m && [m.engagements, m.likes, m.comments, m.shares].some(value => value != null)) {
+      group.totalEng += getPostEng(post);
+      group.measured++;
+    }
+    groups.set(key, group);
   }
+  return Array.from(groups.values(), ({ type, platform, count, totalEng, measured }) => ({
+    format: type, platform, measured,
+    label: (TYPE_LABELS[type] ?? type) + (platform ? " sur " + PLATFORM_LABELS[platform] : ""),
+    avgEng: measured ? totalEng / measured : null,
+    ...describeSample(count),
+  })).sort((a, b) => (b.avgEng ?? -1) - (a.avgEng ?? -1));
+}
 
-  const formats = Array.from(byType.entries())
-    .filter(([, data]) => data.count >= 2)
-    .map(([type, data]) => ({
-      type,
-      avgEng: data.totalEng / data.count,
-      avgViews: data.totalViews / data.count,
-      count: data.count,
-      share: data.count / posts.length,
-    }))
-    .sort((a, b) => b.avgEng - a.avgEng);
+function analyzeFormats(posts: ContentDnaInput["posts"], groups: FormatStats[]): ContentPattern | null {
+  const formats = groups.flatMap(group => group.format !== "other" && group.measured >= 2 && group.avgEng != null
+    ? [{ type: group.format, count: group.measured, avgEng: group.avgEng }] : []);
 
   if (formats.length < 1) return null;
 
@@ -129,7 +136,7 @@ function analyzeFormats(posts: ContentDnaInput["posts"]): ContentPattern | null 
   const strength = Math.min(100, Math.round(50 + multiplier * 20));
 
   let detail: string;
-  if (formats.length >= 2) {
+  if (formats.length >= 2 && best.count >= 5 && formats[1].count >= 5) {
     if (best.avgEng === 0 && formats[1].avgEng === 0) {
       detail = `${Math.round(best.avgEng)} engagements en moyenne sur ${best.count} publications`;
     } else {
@@ -144,7 +151,7 @@ function analyzeFormats(posts: ContentDnaInput["posts"]): ContentPattern | null 
   return {
     id: "format",
     label: bestLabel,
-    insight: `Les ${bestLabel.toLowerCase()} sont votre format gagnant`,
+    insight: best.count < 5 ? "Échantillon trop faible pour conclure" : `Engagement moyen le plus élevé pour les ${bestLabel.toLowerCase()}`,
     detail,
     icon: "format",
     strength,
@@ -165,7 +172,7 @@ function analyzeTiming(posts: ContentDnaInput["posts"]): ContentPattern | null {
   };
 
   for (const post of postsWithTime) {
-    const hour = new Date(post.posted_at!).getHours();
+    const hour = new Date(post.posted_at!).getUTCHours();
     let key: string;
     if (hour >= 6 && hour < 11) key = "morning";
     else if (hour >= 11 && hour < 14) key = "lunch";

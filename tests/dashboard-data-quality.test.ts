@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { computeDashboardDataQuality } from "../lib/dashboard-data-quality.ts";
+import { computeDashboardDataQuality, isCollectionIncomplete } from "../lib/dashboard-data-quality.ts";
 
 const range = {
   start: new Date("2026-05-01T00:00:00.000Z"),
@@ -72,4 +72,32 @@ test("computeDashboardDataQuality treats absent metric rows as missing", () => {
 test('Instagram stock or publication placeholders do not masquerade as account-view coverage',()=>{
  const result=computeDashboardDataQuality({range:{start:new Date('2026-08-01'),end:new Date('2026-08-02')},accounts:[{id:'a',platform:'instagram'}],metrics:[{date:'2026-08-01',platform:'instagram',social_account_id:'a',views:100,followers:8000},{date:'2026-08-02',platform:'instagram',social_account_id:'a',views:null,followers:8000,engagements:20,posts_count:3}],perPlatform:[],lastSync:null});
  assert.equal(result.platformQuality[0].coverage,50);
+});
+
+test("un succès récent ne masque pas un compte ancien du même réseau", () => {
+  const now = new Date().toISOString();
+  const quality = computeDashboardDataQuality({
+    range, perPlatform: [], lastSync: { status: "success", finished_at: now },
+    accounts: [
+      { id: "a", platform: "instagram", last_sync_at: now },
+      { id: "b", platform: "instagram", last_sync_at: "2020-01-01", sync_logs: [{ status: "failed", finished_at: now }] },
+      { id: "c", platform: "instagram", last_sync_at: null }
+    ],
+    metrics: [{ social_account_id: "a", platform: "instagram", date: "2026-05-01", views: 0 }]
+  });
+  assert.equal(quality.staleSync, true);
+  assert.deepEqual(quality.accountQuality.map(a => [a.freshness, a.coverage, a.status]),
+    [["fresh", 25, "success"], ["stale", 0, "failed"], ["missing", 0, "idle"]]);
+});
+
+test("une collecte récente ne masque pas un compte partiel", () => {
+  const finished_at = new Date().toISOString();
+  for (const status of ["success", "failed", "partial"] as const) {
+    const quality = computeDashboardDataQuality({
+      range, perPlatform: [], lastSync: { status: "success", finished_at },
+      accounts: [{ id: "a", platform: "instagram", last_sync_at: finished_at, sync_logs: [{ status, finished_at }] }],
+      metrics: [1, 2, 3, 4].map(day => ({ date: `2026-05-0${day}`, platform: "instagram", views: 0 })),
+    });
+    assert.equal(isCollectionIncomplete(quality), status !== "success");
+  }
 });

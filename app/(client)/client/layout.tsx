@@ -110,7 +110,9 @@ export default async function ClientLayout({ children }: { children: React.React
                     <NavLink href="/client/dashboard">Bilan social media</NavLink>
                     <NavLink href="/client/strategy">Stratégie JumpStart</NavLink>
                     <NavLink href="/client/demographics">Audience</NavLink>
+                    <NavLink href="/client/intelligence">Intelligence</NavLink>
                     <NavLink href="/client/collaboration">Ma collaboration</NavLink>
+                    <NavLink href="/client/sponsoring">Sponsoring</NavLink>
                     <NavLink href="/client/reports">Rapports</NavLink>
                     {isAdmin && <NavLink href="/admin">Admin</NavLink>}
                   </nav>

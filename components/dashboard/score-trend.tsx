@@ -30,12 +30,12 @@ function getSubScoreColor(value: number): string {
 function CustomTooltip({ active, payload }: any) {
   if (!active || !payload?.length) return null;
   const data = payload[0].payload;
-  const subScores: Array<{ key: string; label: string; value: number }> | undefined = data.sub_scores;
+  const subScores: ScoreSnapshotRow["sub_scores"] | undefined = data.sub_scores;
   return (
     <div className="rounded-xl border border-border/60 bg-white px-3.5 py-2.5 shadow-soft text-xs min-w-[160px]">
       <p className="font-medium">{formatDate(data.snapshot_date)}</p>
       <div className="mt-1 flex items-center gap-2">
-        <span className="text-2xl font-bold font-display tabular-nums">{data.global_score}</span>
+        <span className="text-2xl font-bold font-display tabular-nums">{data.global_score} · {data.version}</span>
         <span
           className="rounded-full px-1.5 py-0.5 text-[10px] font-semibold text-white"
           style={{ backgroundColor: gradeColors[data.grade] ?? "#8b5cf6" }}
@@ -47,7 +47,7 @@ function CustomTooltip({ active, payload }: any) {
         <div className="mt-2 pt-2 border-t border-border/40 space-y-1">
           {subScores.map((sub) => (
             <div key={sub.key} className="flex items-center justify-between gap-3">
-              <span className="text-muted-foreground">{sub.label}</span>
+              <span className="text-muted-foreground">{sub.label} · {sub.weight * (data.version === "v1" ? 100 : 1)} % · {(sub.contribution ?? sub.value * sub.weight).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} pts</span>
               <span className="font-semibold tabular-nums" style={{ color: getSubScoreColor(sub.value) }}>
                 {Math.round(sub.value)}
               </span>
@@ -57,6 +57,18 @@ function CustomTooltip({ active, payload }: any) {
       )}
     </div>
   );
+}
+
+function SnapshotDetails({ snapshot }: { snapshot: ScoreSnapshotRow }) {
+  const strength = snapshot.sub_scores?.find(p => p.isStrength);
+  const lever = snapshot.sub_scores?.find(p => p.isPrimaryLever);
+  if (!strength) return null;
+  return <details className="my-3 text-xs">
+    <summary className="cursor-pointer">Point fort · {strength.label} | Levier principal · {lever?.label ?? "Aucun"}</summary>
+    {snapshot.sub_scores.map(p => <p key={p.key} className="mt-1">
+      {p.label} · {Math.round(p.value)}/100 · poids {p.weight} % · {p.contribution?.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} pts
+    </p>)}
+  </details>;
 }
 
 export function ScoreTrend({ history }: ScoreTrendProps) {
@@ -74,7 +86,7 @@ export function ScoreTrend({ history }: ScoreTrendProps) {
           </div>
           <div>
             <h2 className="section-title">Évolution du score</h2>
-            <p className="text-xs text-muted-foreground">Progression de votre JumpStart Score</p>
+            <p className="text-xs text-muted-foreground">Score JumpStart · {snap.version}</p>
           </div>
         </div>
         <div className="flex items-center gap-4 mb-3">
@@ -87,15 +99,15 @@ export function ScoreTrend({ history }: ScoreTrendProps) {
           </span>
         </div>
         <p className="text-xs text-muted-foreground">
-          Premier snapshot — l&apos;historique se construira avec les prochaines synchronisations.
+          Premier relevé, l&apos;historique se construira avec les prochaines synchronisations.
         </p>
+        <SnapshotDetails snapshot={snap} />
       </Card>
     );
   }
 
-  const first = history[0];
   const last = history[history.length - 1];
-  const delta = last.global_score - first.global_score;
+  const delta = last.variation;
 
   return (
     <Card className="card-surface p-6 fade-in-up">
@@ -108,13 +120,13 @@ export function ScoreTrend({ history }: ScoreTrendProps) {
           </div>
           <div>
             <h2 className="section-title">Évolution du score</h2>
-            <p className="text-xs text-muted-foreground">Progression de votre JumpStart Score</p>
+            <p className="text-xs text-muted-foreground">Score JumpStart · {last.version} · variation depuis le relevé précédent</p>
           </div>
         </div>
-        {delta !== 0 && (
+        {delta != null && (
           <span
             className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-semibold ${
-              delta > 0 ? "bg-emerald-500/10 text-emerald-600" : "bg-rose-500/10 text-rose-600"
+              delta >= 0 ? "bg-emerald-500/10 text-emerald-600" : "bg-rose-500/10 text-rose-600"
             }`}
           >
             {delta > 0 ? "+" : ""}{delta} pts
@@ -122,6 +134,7 @@ export function ScoreTrend({ history }: ScoreTrendProps) {
         )}
       </div>
 
+      <SnapshotDetails snapshot={last} />
       <div className="h-[180px]">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={history} margin={{ top: 5, right: 5, bottom: 5, left: -20 }}>
