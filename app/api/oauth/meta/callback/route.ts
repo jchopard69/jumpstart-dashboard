@@ -1,3 +1,4 @@
+import {finishPlanning} from '@/lib/planning/access';
 import { NextRequest, NextResponse } from "next/server";
 import { handleMetaOAuthCallback } from "@/lib/social-platforms/meta/auth";
 import { clearOAuthCookies, readOAuthCookies } from "@/lib/social-platforms/core/oauth-cookies";
@@ -61,6 +62,12 @@ export async function GET(request: NextRequest) {
     }
 
     // Save all accounts to database
+    const planning=await finishPlanning(state,tenantId,result.accounts);
+    if(planning){
+      const response=NextResponse.redirect(new URL(planning,request.url));
+      clearOAuthCookies(response,"meta");
+      return response;
+    }
     let facebookCount = 0;
     let instagramCount = 0;
 

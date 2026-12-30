@@ -1,3 +1,4 @@
+import {finishPlanning} from '@/lib/planning/access';
 import { NextRequest, NextResponse } from "next/server";
 import { handleTwitterOAuthCallback } from "@/lib/social-platforms/twitter/auth";
 import { clearOAuthCookies, readOAuthCookies } from "@/lib/social-platforms/core/oauth-cookies";
@@ -57,6 +58,12 @@ export async function GET(request: NextRequest) {
       throw new Error("Tenant not found or inactive");
     }
 
+    const planning=await finishPlanning(state,tenantId,[result.account]);
+    if(planning){
+      const response=NextResponse.redirect(new URL(planning,request.url));
+      clearOAuthCookies(response,"twitter");
+      return response;
+    }
     await upsertSocialAccount(tenantId, result.account);
 
     console.log(`[twitter-callback] OAuth complete for tenant ${tenantId}: ${result.account.accountName}`);

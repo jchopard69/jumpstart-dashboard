@@ -1,3 +1,4 @@
+import {planningAuth} from '@/lib/planning/access';
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase/server";
 import { generateMetaAuthUrl, diagnoseMetaSetup, generateOAuthState } from "@/lib/social-platforms/meta/auth";
@@ -62,8 +63,9 @@ export async function GET(request: Request) {
     const state = generateOAuthState(tenantId);
     const authUrl = generateMetaAuthUrl(tenantId, state);
     console.log(`[meta-oauth] Initiating OAuth for tenant: ${tenant.name} (${tenantId})`);
-    const response = NextResponse.redirect(authUrl);
-    setOAuthCookies(response, "meta", state);
+    const planning=await planningAuth(searchParams.get("publish"),tenantId,"meta",state,authUrl);
+    const response = NextResponse.redirect(planning.url);
+    setOAuthCookies(response, "meta", planning.state);
     return response;
   } catch (error) {
     console.error("[meta-oauth] Failed to generate auth URL:", error);
