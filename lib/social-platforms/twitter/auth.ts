@@ -99,6 +99,7 @@ export async function exchangeTwitterCode(code: string, codeVerifier: string): P
   accessToken: string;
   refreshToken: string;
   expiresIn: number;
+  scope?: string;
 }> {
   const config = getTwitterConfig();
 
@@ -129,6 +130,7 @@ export async function exchangeTwitterCode(code: string, codeVerifier: string): P
     accessToken: data.access_token,
     refreshToken: data.refresh_token,
     expiresIn: data.expires_in,
+    scope: data.scope,
   };
 }
 
@@ -198,6 +200,7 @@ export async function handleTwitterOAuthCallback(
 
   const account: SocialAccount = {
     platform: 'twitter',
+    scopes: tokenData.scope?.split(/[ ,]+/),
     platformUserId: userInfo.id,
     accountName: userInfo.name,
     accountUsername: `@${userInfo.username}`,

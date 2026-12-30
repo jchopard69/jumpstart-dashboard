@@ -85,6 +85,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                     <AdminNavLink href="/admin">Vue d&apos;ensemble</AdminNavLink>
                     <AdminNavLink href="/admin/clients">Clients</AdminNavLink>
                     <AdminNavLink href="/admin/users">Utilisateurs</AdminNavLink>
+                    <a className="px-3 py-2 text-sm font-medium" href="/admin/planning">Publication</a>
                     <AdminNavLink href="/admin/reports">Rapports</AdminNavLink>
                     <AdminNavLink href="/admin/health">Santé</AdminNavLink>
                     <AdminNavLink href="/admin/settings">Réglages</AdminNavLink>
@@ -117,6 +118,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                     <AdminNavLink href="/admin">Vue d&apos;ensemble</AdminNavLink>
                     <AdminNavLink href="/admin/clients">Clients</AdminNavLink>
                     <AdminNavLink href="/admin/users">Utilisateurs</AdminNavLink>
+                    <a className="px-3 py-2 text-sm font-medium" href="/admin/planning">Publication</a>
                     <AdminNavLink href="/admin/reports">Rapports</AdminNavLink>
                     <AdminNavLink href="/admin/health">Santé</AdminNavLink>
                     <AdminNavLink href="/admin/settings">Réglages</AdminNavLink>

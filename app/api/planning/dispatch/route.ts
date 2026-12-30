@@ -1,0 +1,44 @@
+import {createSupabaseServiceClient} from '@/lib/supabase/server'
+import {publishingToken} from '@/lib/planning/access'
+import {getLinkedInVersion} from '@/lib/social-platforms/linkedin/config'
+import {META_CONFIG} from '@/lib/social-platforms/meta/config'
+import {publish,publishText,reelStep,type Target} from '@/lib/planning/core'
+export const maxDuration=60
+export async function POST(req:Request){
+ if(process.env.VERCEL_ENV!=='production'||process.env.PLANNING_LIVE==='false')return new Response(null,{status:403})
+ const ticket=req.headers.get('authorization')?.match(/^Bearer ([0-9a-f-]{36})$/)?.[1]
+ if(!ticket)return new Response(null,{status:403})
+ const db=createSupabaseServiceClient()
+ const {data:valid}=await db.from('js_dispatch_ticket').delete().eq('ticket',ticket).gt('created_at',new Date(Date.now()-90000).toISOString()).select('ticket').maybeSingle()
+ if(!valid)return new Response(null,{status:403})
+ const now=new Date().toISOString()
+ const due=await db.from('js_planning').select('*').in('state',['scheduled','processing']).lte('due',now).order('due').limit(4)
+ if(due.error) return new Response(null,{status:503})
+ await Promise.all(due.data.map(async p=>{
+  const claim=await db.from('js_planning').update({state:'running',rev:p.rev+1,changed:now}).eq('id',p.id).eq('state',p.state).eq('rev',p.rev).select('id').maybeSingle()
+  if(claim.error) throw claim.error
+  if(!claim.data) return
+  const targets=await Promise.all((p.targets as Target[]).map(async t=>{
+   if(t.result)return t
+   if(p.kind==='reel'&&t.platform!=='instagram')return {...t,result:'Vidéo à publier manuellement'}
+   if(Date.now()-Date.parse(p.due)>(t.container?1800000:300000)) return {...t,result:'Délai dépassé'}
+   if(!['instagram','facebook','twitter','linkedin'].includes(t.platform)||(['twitter','linkedin'].includes(t.platform)&&p.media)) return {...t,result:'Publication manuelle'}
+   try{
+    const {data:a}=await db.from('social_accounts').select('id,account_name,external_account_id,platform,tenants!inner(is_active,is_demo)').eq('id',t.id).eq('tenant_id',p.tenant_id).eq('tenants.is_active',true).eq('tenants.is_demo',false).single()
+    if(!a||a.external_account_id!==t.external||a.platform!==t.platform) throw Error()
+    const token=await publishingToken(a.id,p.tenant_id,t.platform,t.external)
+    if(['twitter','linkedin'].includes(t.platform)){
+     const postId=await publishText(t.platform,t.external,t.text||p.caption,token,getLinkedInVersion())
+     return {...t,result:'Publié · '+postId}
+    }
+    if(p.kind==='reel')return await reelStep(t,p.media,t.text||p.caption,token,META_CONFIG.apiVersion)
+    const id=await publish(a,t.text||p.caption,p.media,token,META_CONFIG.apiVersion)
+    return {...t,result:'Publié · '+id}
+   }catch{return {...t,result:'À vérifier sur le réseau avant toute reprise'}}
+  }))
+  const state=targets.some(t=>!t.result)?'processing':targets.every(t=>t.result?.startsWith('Publié'))?'done':'attention'
+  const finish=await db.from('js_planning').update({targets,state,changed:new Date().toISOString()}).eq('id',p.id).eq('state','running').select('id').single()
+  if(finish.error) throw finish.error
+ }))
+ return Response.json({examined:due.data.length})
+}

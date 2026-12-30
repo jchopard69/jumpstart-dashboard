@@ -1,0 +1,320 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Planning · JumpStart Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#231f33;background:#f7f7fb;font:14px Arial,sans-serif}header,nav,.row,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{background:#211b37;color:white;padding:18px 4%;font-size:17px}header b{letter-spacing:-.7px}header span{font-size:12px;color:#ded6ff}main{max-width:1450px;margin:auto;padding:28px 4%}button,input,textarea,select{font:inherit;color:inherit;border:1px solid #dedde7;border-radius:10px;background:white;padding:11px}button{cursor:pointer;font-weight:600}button:hover{border-color:#7650ee;background:#f2efff;color:#512ebe}.primary,.on{background:#633ce4;color:white;border-color:#633ce4}.push{margin-left:auto}h1{font-size:32px;letter-spacing:-1.4px;margin:12px 0}h2{font-size:19px;letter-spacing:-.5px}small,.muted{color:#706c80;font-size:12px}nav{margin:20px 0}.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;border:1px solid #e4e2eb;background:#e4e2eb;border-radius:15px;overflow:hidden}.day{background:#fff;min-height:320px;padding:10px 7px}.day>button:first-child{border:0;width:100%;text-align:left;padding:9px 5px}.day small{display:block;margin-bottom:6px}.card{width:100%;text-align:left;font-size:13px;font-weight:400;margin:6px 0;padding:12px;line-height:1.55;overflow-wrap:anywhere;border-left:4px solid #bcbac9}.card b{display:block;margin:6px 0}.scheduled{background:#f1edff;border-left-color:#7950ee}.review,.attention{background:#fff6e3;border-left-color:#eb9a35}.done{background:#e2f9ef;border-left-color:#14a676}.pill{display:inline-block;font-size:11px;font-weight:bold;background:#ffffffb8;border-radius:6px;padding:3px 6px;margin:3px 3px 0 0}.info{background:#ebe7fc;color:#4b348d;border-radius:10px;padding:13px;line-height:1.5}dialog{border:none;border-radius:20px;padding:22px;width:650px;max-width:96vw;color:inherit}dialog::backdrop{background:#17113280}label{display:block;margin:14px 0;font-weight:bold;font-size:13px}label input,textarea{display:block;width:100%;margin-top:7px;font-weight:400;font-size:14px}textarea{resize:vertical;min-height:75px}fieldset{border:0;padding:0;margin:0;min-width:0}footer{margin-top:18px}#err{color:#b12042}#preview{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;background:#f7f6fb;border-radius:10px}button:disabled{opacity:.5}#list{max-width:880px}a{color:inherit}@media(max-width:850px){.grid{display:block}.day{min-height:0;border-bottom:1px solid #eee}.day small{display:inline;margin-right:8px}main{padding:14px}h1{font-size:26px}nav{gap:5px}button{padding:9px}}
+.cover{background:#f0edfc;border-radius:12px;padding:14px}.cover input{width:100%;margin:8px 0}.cover img,video{max-width:100%;max-height:300px;display:block;margin:10px auto}.cover img[hidden]{display:none}#report{width:930px}table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:10px;text-align:left;border-bottom:1px solid #eee}td:nth-child(3){min-width:145px;overflow-wrap:anywhere}select{max-width:100%}#player{background:#faf9ff;padding:12px;border-radius:12px}</style>
+<header><b>JumpStart Studio</b><span> / Social media</span><span id="mode" class="push"></span></header>
+<main><div class="row"><h1>Planning éditorial</h1><select class="push" id="client" aria-label="Client"></select><button id="reports">Reporting</button><button class="primary" id="add">＋ Créer un post</button></div>
+<div class="info" id="notice"></div>
+<details id="access" hidden><summary style="cursor:pointer;padding:15px 0">Connexions et droits de publication</summary><div id="networks" class="row"></div><p><a href="/admin/planning/connexions">État des connexions</a> · <a id="manage">Gérer les comptes du client</a> · <a href="/admin">Dashboard</a></p></details><nav><button id="prev">‹</button><button id="today">Aujourd’hui</button><button id="next">›</button><b id="period"></b><select class="push" id="filter" aria-label="Statut"></select><button id="week">Semaine</button><button id="all">Liste</button></nav>
+<section id="board"></section><p class="muted">Horaires de Paris · Clique sur une date pour préparer un post. La liste affiche les 500 dernières modifications chargées.</p></main>
+<dialog id="modal"><div class="row"><h2 id="heading"></h2><button class="push" id="close">Fermer ×</button></div>
+<fieldset id="fields"><label>Titre interne<input id="title" maxlength="140" placeholder="Ex. Les arrêts de la semaine"></label>
+<div id="profiles" class="row"></div><label>Texte commun<textarea id="caption" rows="4"></textarea></label>
+<select id="kind" aria-label="Format"><option value="post">Post · texte ou photo</option><option value="reel">Reel ou vidéo</option></select><label><span id="mediaLabel"></span><input id="media" type="url" placeholder="https://…"></label>
+<div id="upload"></div><div id="player" hidden><button id="loadMovie">Lire la vidéo du lien</button><label>Ou prévisualiser le même fichier local<input type="file" id="localMovie" accept="video/*"></label><video id="movie" controls playsinline preload="metadata"></video><small>La vidéo locale sert uniquement à repérer une image. Pour la diffusion, le lien HTTPS doit pointer vers la même vidéo.</small></div><div id="variants"></div><label>Date et heure de Paris<input id="due" type="datetime-local"></label></fieldset>
+<b>Aperçu des textes</b><p id="preview"></p><div id="err" role="alert"></div>
+<footer><button id="copy">Dupliquer</button><button id="cancel">Annuler le post</button><button data-save="draft">Brouillon</button><button class="primary" data-save="scheduled">Programmer</button></footer></dialog>
+<dialog id="report"><div class="row"><h2 id="reportTitle"></h2><button class="push" id="exitReport">Fermer ×</button></div><div class="row"><input type="month" id="month"><button id="csv">Exporter en CSV</button><a id="monthly" href="/admin/reports">Rapports mensuels du dashboard</a></div><p id="summary" class="info"></p><div style="overflow:auto"><table id="stats"></table></div><p class="muted">Publications du mois sélectionné, métriques cumulées à la dernière synchronisation. Les tirets indiquent les données manquantes, exclues des totaux. Les vues et les impressions restent distinctes.</p></dialog>
+<script>
+const demo=true;
+const $=id=>document.getElementById(id), modal=$('modal'),key='jumpstart-plan-v2'
+const states={draft:'Brouillons',processing:'Traitement vidéo',scheduled:'Programmés',running:'En cours',done:'Publiés',attention:'À traiter',cancelled:'Annulés'}
+const paris=d=>new Date(d).toLocaleString('sv-SE',{timeZone:'Europe/Paris'}).slice(0,16).replace(' ','T')
+const day=(d,n)=>new Date(Date.parse(d.slice(0,10)+'T12:00Z')+86400000*n).toISOString().slice(0,10)
+const now=paris(Date.now()),monday=day(now,-((new Date(now.slice(0,10)).getUTCDay()+6)%7))
+function utc(local){
+ const matches=[1,2].map(n=>Date.parse(local+'Z')-3600000*n).filter(t=>paris(t)===local)
+ if(matches.length!==1)throw Error('Heure absente ou ambiguë au changement d’heure')
+ return new Date(matches[0]).toISOString()
+}
+let start=monday,list=false,data,p,busy=false
+function button(parent,label,fn,cls=''){
+ const b=document.createElement('button');b.textContent=label;b.onclick=fn;b.className=cls;parent.append(b);return b
+}
+function line(parent,tag,s){const e=document.createElement(tag);e.textContent=s;parent.append(e)}
+function sample(){
+ const clients=['LNH','PadelShot','Haute Route','JumpStart Studio'].map((name,i)=>({name,id:String(i)}))
+ const accounts=clients.flatMap(c=>['Instagram','Facebook','LinkedIn','TikTok','X'].map(platform=>({tenant_id:c.id,id:c.id+platform,account_name:c.name,platform})))
+ const posts=['Les arrêts du week-end','Dans les vestiaires','Le chiffre de la semaine','La passe décisive','Jour de match'].map((title,i)=>({title,tenant_id:'0',id:crypto.randomUUID(),rev:1,caption:['Lequel tu gardes dans ton top 3 ? 🧤','Le dernier mot du coach avant le coup d’envoi.','Une stat, un joueur. Tu l’as reconnu ?','Qui avait vu cet espace ? 👀','Rendez-vous ce soir à 20 h !'][i],media:'',targets:accounts.slice(0,i%2+1).map(a=>({id:a.id,text:''})),due:utc(day(monday,[0,1,3,4,5][i])+'T'+['12:00','18:30','09:45','14:15','17:00'][i]),state:['draft','draft','scheduled','draft','scheduled'][i]}))
+ return {clients,accounts,posts}
+}
+const account=id=>data.accounts.find(a=>a.id===id)||{platform:'Compte retiré',account_name:''}
+function render(){
+ if(!demo){
+  const tenant=$('client').value
+  $('access').hidden=false
+  $('manage').href='/admin/clients/'+encodeURIComponent(tenant)
+  $('networks').replaceChildren()
+  for(const a of data.accounts.filter(a=>a.tenant_id===tenant)){
+   const provider=['instagram','facebook'].includes(a.platform)?'meta':a.platform
+   const label=a.platform+' · '+a.account_name
+   if(!data.live||!['meta','twitter','linkedin'].includes(provider)){
+    line($('networks'),'p',label+(a.auto?' · Autorisé':' · Statistiques uniquement'));continue
+   }
+   button($('networks'),label+(a.auto?' · Renouveler':' · Autoriser la publication'),()=>{
+    location.href='/api/oauth/'+provider+'/start?'+new URLSearchParams({tenantId:tenant,publish:a.id})
+   })
+  }
+ }
+
+ const board=$('board');board.replaceChildren();board.className=list?'':'grid'
+ $('week').className=list?'':'on';$('all').className=list?'on':''
+ const fmt=d=>new Date(d).toLocaleDateString('fr-FR',{day:'numeric',month:'short',timeZone:'UTC'})
+ $('period').textContent=list?'Toutes les dates':fmt(start)+' – '+fmt(day(start,6))+' '+day(start,6).slice(0,4)
+ for(const id of ['prev','next','today'])$(id).hidden=list
+ const posts=data.posts.filter(x=>x.tenant_id===$('client').value&&(!$('filter').value||x.state===$('filter').value)).sort((a,b)=>Date.parse(a.due)-Date.parse(b.due))
+ for(let i=0;i<(list?1:7);i++){
+  const d=day(start,i),col=document.createElement('div');board.append(col)
+  if(!list){col.className='day';const b=button(col,'',()=>edit(null,d));line(b,'small',['LUN','MAR','MER','JEU','VEN','SAM','DIM'][i]);line(b,'span',d.slice(-2)+'　＋');if(d===paris(Date.now()).slice(0,10))b.className='on'}
+  for(const x of posts.filter(x=>list||paris(x.due).startsWith(d))){
+   const b=button(col,'',()=>edit(x), 'card '+x.state)
+   line(b,'small',(list?fmt(paris(x.due).slice(0,10))+' · ':'')+paris(x.due).slice(-5)+' · '+states[x.state])
+   line(b,'b',(x.kind==='reel'?'▶ ':'')+x.title)
+   for(const t of x.targets)line(b,'span',account(t.id).platform)
+   b.querySelectorAll('span').forEach(e=>e.className='pill')
+  }
+  if(list&&!posts.length)line(col,'p','Aucun post pour cette sélection.')
+ }
+}
+function preview(){
+ $('preview').textContent=p.targets.map(t=>{
+  const s=t.text||$('caption').value
+  return account(t.id).platform+' · '+s.length+' caractères'+(t.result?' · '+t.result:'')+'\n'+s
+ }).join('\n\n')||'Choisis au moins un compte.'
+}
+function channels(){
+ $('profiles').replaceChildren();$('variants').replaceChildren()
+ for(const a of data.accounts.filter(a=>a.tenant_id===p.tenant_id)){
+  const t=p.targets.find(t=>t.id===a.id)
+  button($('profiles'),a.platform+' · '+a.account_name+(demo?'':a.auto&&($('kind').value!=='reel'||a.platform==='instagram')?' · Auto':' · Manuel'),()=>{
+   if(t)p.targets=p.targets.filter(x=>x!==t)
+   else p.targets.push({id:a.id,text:''})
+   channels()
+  },t?'on':'')
+  if(t){
+   const label=document.createElement('label');label.textContent='Variante '+a.platform+' · '+a.account_name
+   const field=document.createElement('textarea');field.placeholder='Laisser vide pour reprendre le texte commun';field.value=t.text
+   field.oninput=()=>{t.text=field.value;preview()};label.append(field);$('variants').append(label);if($('kind').value==='reel')covers(t,a)
+  }
+ }
+ preview()
+}
+function edit(x,d){
+ p=x?structuredClone(x):{id:crypto.randomUUID(),tenant_id:$('client').value,rev:0,title:'',caption:'',media:'',targets:[],due:utc(d+'T18:00'),state:'draft'}
+ $('heading').textContent=$('client').selectedOptions[0].text+' · '+(p.rev?'Publication':'Nouveau post')
+ for(const k of ['title','caption','media'])$(k).value=p[k]
+ $('due').value=paris(p.due);$('err').textContent=''
+ const locked=!['draft','review','scheduled'].includes(p.state)
+ $('fields').disabled=locked
+ document.querySelectorAll('[data-save]').forEach(b=>b.hidden=locked)
+ $('cancel').hidden=locked||!p.rev;$('copy').hidden=!p.rev
+ $('kind').value=p.kind||'post';format();modal.showModal()
+}
+async function save(state){
+ if(busy||sending)return
+ busy=true
+ try{
+  const x={...p,state,kind:$('kind').value}
+  if(state!=='cancelled'){
+   for(const k of ['title','caption','media'])x[k]=$(k).value.trim()
+   if(!$('due').value||!x.title||!p.targets.length||p.targets.some(t=>!(t.text||x.caption).trim()))throw Error('Renseigne titre, texte, comptes et date.')
+   x.due=utc($('due').value)
+   if(x.media&&!/^https:\/\//.test(x.media))throw Error('Lien HTTPS requis.')
+   if(x.kind==='reel'){
+    if(!x.media&&(!demo||state==='scheduled'))throw Error('Ajoute le lien de la vidéo.')
+    for(const t of x.targets){
+     if(t.cover!==undefined&&t.cover!==''&&!/^https:\/\//.test(t.cover))throw Error('Le JPEG doit être accessible en HTTPS.')
+     if(t.offset!=null&&(!Number.isSafeInteger(t.offset)||t.offset<0||t.offset>=$('movie').duration*1000))throw Error('Position en dehors de la vidéo.')
+    }
+   }else x.targets=x.targets.map(t=>({id:t.id,text:t.text}))
+   if(state==='scheduled'){
+    if(Date.parse(x.due)<=Date.now())throw Error('Choisis une date future.')
+    if(!demo&&!data.live)throw Error('Enregistre un brouillon en préproduction.')
+    if(!demo&&data.live&&!confirm('Confirmer la programmation réelle pour '+$('client').selectedOptions[0].text+' le '+$('due').value+' ?'))return
+   }
+  }
+  let saved={...x,rev:x.rev+1}
+  if(!demo){
+   const r=await fetch('/api/planning',{method:'POST',headers:{'Content-Type':'application/json','X-Planning':'1'},body:JSON.stringify(x)})
+   saved=await r.json();if(!r.ok)throw Error(saved.error)
+  }
+  const posts=[saved,...data.posts.filter(y=>y.id!==x.id)]
+  if(demo)localStorage.setItem(key,JSON.stringify({...data,posts}))
+  data.posts=posts
+  const d=paris(saved.due).slice(0,10)
+  start=day(d,-((new Date(d).getUTCDay()+6)%7));$('filter').value=''
+  modal.close();render()
+ }catch(e){$('err').textContent=e.message}finally{busy=false}
+}
+$('copy').onclick=()=>!sending&&!busy&&edit({...p,id:crypto.randomUUID(),state:'draft',rev:0,title:p.title+' (copie)',targets:p.targets.map(t=>({id:t.id,text:t.text,cover:t.cover,offset:t.offset})),due:new Date(Date.now()+3600000).toISOString()})
+$('caption').oninput=preview
+$('cancel').onclick=()=>{if(confirm('Annuler cette publication sur tous les comptes ?'))save('cancelled')}
+$('close').onclick=()=>{if(!busy&&!sending)modal.close()}
+modal.oncancel=e=>{if(busy||sending)e.preventDefault()}
+document.querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>save(b.dataset.save))
+$('filter').add(new Option('Tous les statuts',''))
+for(const [v,s] of Object.entries(states))$('filter').add(new Option(s,v))
+$('filter').onchange=$('client').onchange=render
+$('add').onclick=()=>edit(null,paris(Date.now()).slice(0,10))
+$('prev').onclick=()=>{start=day(start,-7);render()}
+$('next').onclick=()=>{start=day(start,7);render()}
+$('today').onclick=()=>{start=monday;render()}
+$('all').onclick=()=>{list=true;render()}
+$('week').onclick=()=>{list=false;render()}
+let sending=0
+function uploader(parent,input,mime){
+ if(demo)return
+ const file=document.createElement('input');file.type='file';file.accept=mime
+ const label=document.createElement('label')
+ label.textContent='Importer '+(mime==='video/mp4'?'un MP4':'un JPEG')+' · lien valable 90 jours'
+ label.append(file);parent.append(label)
+ file.onchange=async()=>{
+  const f=file.files[0];if(!f)return
+  const tenant=p.tenant_id
+  async function sign(phase,path){
+   const r=await fetch('/api/planning/media',{method:'POST',headers:{'Content-Type':'application/json','X-Planning':'1'},body:JSON.stringify({tenant,mime,phase,path})})
+   if(!r.ok)throw Error()
+   return r.json()
+  }
+  sending++;$('fields').disabled=true;$('err').textContent='Import en cours…'
+  try{
+   const {url,path}=await sign('upload')
+   const res=await fetch(url,{method:'PUT',headers:{'Content-Type':mime},body:f})
+   if(!res.ok)throw Error()
+   input.value=(await sign('read',path)).url
+   input.dispatchEvent(new Event('input'))
+   if(mime==='video/mp4')$('movie').src=input.value
+   $('err').textContent='Import terminé.'
+  }catch{$('err').textContent='Import impossible. Vérifie le poids du fichier et le stockage.'}
+  finally{sending--;$('fields').disabled=false}
+ }
+}
+function covers(t,a){
+ const box=document.createElement('div')
+ box.className='cover'
+ $('variants').append(box)
+ line(box,'b','Miniature · '+a.platform)
+ line(box,'p',a.platform.toLowerCase()==='instagram'?'Reel Instagram · avant publication':'Vidéo et miniature à publier manuellement sur ce réseau')
+ const choice=document.createElement('select')
+ for(const [key,name] of [['default','Automatique'],['frame','Image de la vidéo'],['jpeg','JPEG personnalisé']])choice.add(new Option(name,key))
+ choice.value=t.cover?'jpeg':t.offset!=null?'frame':'default'
+ box.append(choice)
+ const controls=document.createElement('div');box.append(controls)
+ function change(){
+  controls.replaceChildren()
+  if(choice.value==='default')return
+  const input=document.createElement('input')
+  if(choice.value==='jpeg'){
+   input.type='url';input.placeholder='URL HTTPS du JPEG';input.value=t.cover||''
+   controls.append(input);uploader(controls,input,'image/jpeg')
+   const img=document.createElement('img');img.referrerPolicy='no-referrer';img.alt='Aperçu de la couverture'
+   input.oninput=()=>{t.cover=input.value.trim()||' ';img.hidden=true}
+   button(controls,'Voir le JPEG',()=>{if(/^https:\/\//i.test(t.cover)){img.src=t.cover;img.hidden=false}})
+   img.hidden=true;controls.append(img)
+  }else{
+   line(controls,'p','Position en secondes')
+   input.type='number';input.min='0';input.step='0.001';input.value=String((t.offset||0)/1000)
+   input.oninput=()=>{t.offset=Math.round(input.valueAsNumber*1000)}
+   controls.append(input)
+   button(controls,'Utiliser l’image en pause',()=>{
+    const v=$('movie')
+    if(!v.readyState){$('err').textContent='Ouvre la vidéo dans le lecteur avant de choisir une image.';return}
+    v.pause();t.offset=Math.round(v.currentTime*1000);input.value=String(t.offset/1000);$('err').textContent=''
+   })
+  }
+ }
+ choice.onchange=()=>{delete t.cover;delete t.offset;if(choice.value==='frame')t.offset=0;if(choice.value==='jpeg')t.cover=' ';change()}
+ change()
+}
+function format(){
+ const reel=$('kind').value==='reel'
+ $('player').hidden=!reel
+ $('upload').replaceChildren();uploader($('upload'),$('media'),reel?'video/mp4':'image/jpeg')
+ $('mediaLabel').textContent=reel?'Vidéo MP4 · URL HTTPS':'Image JPEG · URL HTTPS (facultative pour un texte Facebook)'
+ channels()
+}
+$('kind').onchange=format
+$('loadMovie').onclick=()=>{
+ const url=$('media').value.trim()
+ if(/^https:\/\//i.test(url))$('movie').src=url
+ else $('err').textContent='Renseigne l’URL HTTPS de la vidéo.'
+}
+let localUrl
+$('localMovie').onchange=()=>{
+ const file=$('localMovie').files[0]
+ if(!file)return
+ if(localUrl)URL.revokeObjectURL(localUrl)
+ localUrl=URL.createObjectURL(file);$('movie').src=localUrl
+}
+modal.onclose=()=>{const v=$('movie');v.pause();v.removeAttribute('src');v.load();$('localMovie').value='';if(localUrl)URL.revokeObjectURL(localUrl)}
+const report=$('report')
+let current=[]
+const cols=['date','platform','title','impressions','views','engagements']
+const names=['Date','Réseau','Publication','Impressions','Vues','Interactions']
+function drawReport(rows){
+ const table=$('stats');table.replaceChildren()
+ const metrics=cols.slice(3)
+ const total=k=>rows.reduce((n,r)=>n+(Number(r[k])||0),0)
+ const display=v=>v==null?'—':Number(v).toLocaleString('fr-FR')
+ $('summary').textContent=rows.length+' publications · '+metrics.map((k,i)=>names[i+3]+' '+(rows.some(r=>r[k]!=null)?display(total(k)):'—')).join(' · ')
+ const head=document.createElement('tr');table.append(head)
+ for(const name of names)line(head,'th',name)
+ for(const r of rows){
+  const tr=document.createElement('tr');table.append(tr)
+  for(const k of cols)line(tr,'td',k==='date'?paris(r.date).slice(0,10):metrics.includes(k)?display(r[k]):String(r[k]).slice(0,110))
+ }
+ $('csv').disabled=!rows.length
+}
+async function refreshReport(){
+ const id=$('client').value
+ const month=$('month').value
+ if(!month)return
+ const from=utc(month+'-01T00:00'),to=utc(day(month+'-01',32).slice(0,7)+'-01T00:00')
+ current=[];drawReport([]);$('summary').textContent='Chargement…'
+ try{
+  if(demo)current=['Instagram','Facebook','Instagram'].map((platform,i)=>({platform,title:['Retour en images','Le rendez-vous du mois','Dans les coulisses'][i],date:day(month+'-01',i*6)+'T12:00Z',impressions:[13320,8720,null][i],views:[null,7300,24600][i],engagements:[842,346,1075][i]}))
+  else{
+   const r=await fetch('/api/planning/report?'+new URLSearchParams({tenant:id,from,to}))
+   if(!r.ok)throw Error()
+   const rows=await r.json()
+   if(id!==$('client').value||month!==$('month').value)return
+   current=rows
+  }
+  drawReport(current)
+ }catch{$('summary').textContent='Rapport indisponible. Vérifie la synchronisation du dashboard.'}
+}
+$('csv').onclick=()=>{
+ const cell=v=>{let s=String(v??'');if(/^\s*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'}
+ const csv=[names,...current.map(r=>cols.map(k=>k==='date'?paris(r.date):r[k]))].map(row=>row.map(cell).join(';')).join('\r\n')
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}))
+ a.download=(demo?'EXEMPLE-':'')+$('client').selectedOptions[0].text+'-'+$('month').value+'.csv'
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+$('reports').onclick=()=>{
+ $('month').value=now.slice(0,7)
+ $('reportTitle').textContent=$('client').selectedOptions[0].text+' · '+(demo?'Exemple fictif':'Reporting')
+ $('monthly').hidden=demo
+ report.showModal();refreshReport()
+}
+$('month').onchange=refreshReport
+$('exitReport').onclick=()=>report.close()
+
+async function init(){
+ data=demo?(JSON.parse(localStorage.getItem(key))||sample()):await (await fetch('/api/planning',{cache:'no-store'})).json()
+ if(!data.clients?.length)throw Error('Aucun client disponible')
+ for(const c of data.clients)$('client').add(new Option(c.name,c.id))
+ if(!demo){
+  const q=new URLSearchParams(location.search)
+  if(data.clients.some(c=>c.id===q.get('tenant')))$('client').value=q.get('tenant')
+  $('access').open=true
+ }
+ $('mode').textContent=demo?'Démonstration locale':data.live?'Production':'Envois suspendus'
+ $('notice').textContent=demo?'Exemples fictifs · Les changements restent dans ce navigateur. Aucune publication ne sera envoyée.':(data.live?'Programmation disponible après autorisation de chaque compte.':'Envois désactivés. Les posts programmés restent en attente.')+' Photos Facebook et Instagram, Reels Instagram, textes Facebook, LinkedIn et X. Autres formats en brouillon.'
+ if(!demo){
+  const status=new URLSearchParams(location.search).get('access')
+  if(status)$('notice').textContent=(status==='ok'?'Autorisation enregistrée. ':'Compte ou permission à vérifier. ')+$('notice').textContent
+ }
+ render()
+}
+init().catch(e=>{$('notice').textContent='Chargement impossible · '+e.message;$('add').disabled=true})
+</script></html>

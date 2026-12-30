@@ -1,3 +1,4 @@
+import {planningAuth} from '@/lib/planning/access';
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase/server";
 import { generateTwitterAuthRequest } from "@/lib/social-platforms/twitter/auth";
@@ -52,8 +53,9 @@ export async function GET(request: Request) {
   try {
     const { authUrl, state, codeVerifier } = generateTwitterAuthRequest(tenantId);
     console.log(`[twitter-oauth] Initiating OAuth for tenant: ${tenant.name} (${tenantId})`);
-    const response = NextResponse.redirect(authUrl);
-    setOAuthCookies(response, "twitter", state, codeVerifier);
+    const planning=await planningAuth(searchParams.get("publish"),tenantId,"twitter",state,authUrl);
+    const response = NextResponse.redirect(planning.url);
+    setOAuthCookies(response, "twitter", planning.state, codeVerifier);
     return response;
   } catch (error) {
     console.error("[twitter-oauth] Failed to generate auth URL:", error);

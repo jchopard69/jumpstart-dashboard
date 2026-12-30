@@ -1,3 +1,4 @@
+import {planningAuth} from '@/lib/planning/access';
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase/server";
 import { generateLinkedInAuthUrl, generateOAuthState } from "@/lib/social-platforms/linkedin/auth";
@@ -53,8 +54,9 @@ export async function GET(request: Request) {
     const state = generateOAuthState(tenantId);
     const authUrl = generateLinkedInAuthUrl(tenantId, state);
     console.log(`[linkedin-oauth] Initiating OAuth for tenant: ${tenant.name} (${tenantId})`);
-    const response = NextResponse.redirect(authUrl);
-    setOAuthCookies(response, "linkedin", state);
+    const planning=await planningAuth(searchParams.get("publish"),tenantId,"linkedin",state,authUrl);
+    const response = NextResponse.redirect(planning.url);
+    setOAuthCookies(response, "linkedin", planning.state);
     return response;
   } catch (error) {
     console.error("[linkedin-oauth] Failed to generate auth URL:", error);

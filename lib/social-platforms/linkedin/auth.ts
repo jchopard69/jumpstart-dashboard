@@ -180,6 +180,7 @@ export async function handleLinkedInOAuthCallback(
   for (const org of organizations) {
     accounts.push({
       platform: 'linkedin',
+      scopes: tokenData.scope?.split(/[ ,]+/),
       platformUserId: org.organizationId,
       accountName: org.name,
       accessToken: tokenData.accessToken,

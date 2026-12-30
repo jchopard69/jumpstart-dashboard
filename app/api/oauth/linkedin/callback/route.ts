@@ -1,3 +1,4 @@
+import {finishPlanning} from '@/lib/planning/access';
 import { NextRequest, NextResponse } from "next/server";
 import { handleLinkedInOAuthCallback } from "@/lib/social-platforms/linkedin/auth";
 import { clearOAuthCookies, readOAuthCookies } from "@/lib/social-platforms/core/oauth-cookies";
@@ -57,6 +58,12 @@ export async function GET(request: NextRequest) {
       throw new Error("Tenant not found or inactive");
     }
 
+    const planning=await finishPlanning(state,tenantId,result.accounts);
+    if(planning){
+      const response=NextResponse.redirect(new URL(planning,request.url));
+      clearOAuthCookies(response,"linkedin");
+      return response;
+    }
     let orgCount = 0;
 
     for (const account of result.accounts) {
