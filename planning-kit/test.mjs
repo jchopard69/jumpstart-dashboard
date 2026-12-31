@@ -17,21 +17,27 @@ assert.equal(await publish({...a,platform:'facebook'},'Texte','','fake','v99.0',
 assert.equal(calls[2][1].get('message'),'Texte')
 await assert.rejects(publish(a,'Photo',input.media,'fake','v99.0',async()=>Response.json({error:true})))
 class Element{
+ style={};classList={add(){}}
+ get lastChild(){return this.children.at(-1)}
+ setAttribute(name,value){this[name]=value}
+ removeAttribute(){} load(){} pause(){}
  value='';children=[];selectedOptions=[{text:'LNH'}]
  append(e){this.children.push(e)} add(e){if(!this.children.length)this.value=e.value;this.append(e)}
  replaceChildren(){this.children=[]} showModal(){} close(){} querySelectorAll(){return []}
 }
 const nodes={},getElementById=id=>nodes[id]??=new Element()
 let stored=null
-const ctx=vm.createContext({crypto,Option:class{constructor(text,value){this.value=value}},structuredClone,localStorage:{getItem:()=>stored,setItem:(k,v)=>stored=v},document:{getElementById,createElement:()=>new Element(),querySelectorAll:()=>[]}})
+const ctx=vm.createContext({matchMedia:()=>({matches:false}),Image:Element,crypto,Option:class{constructor(text,value){this.value=value}},structuredClone,localStorage:{getItem:()=>stored,setItem:(k,v)=>stored=v},document:{querySelector:getElementById,getElementById,createElement:()=>new Element(),querySelectorAll:()=>[]}})
 const run=s=>vm.runInContext(s,ctx)
 run(readFileSync('planning-kit/ui.html','utf8').split('<script>')[1].split('</script>')[0])
-assert.equal(nodes.board.children.length,7)
+assert.ok([35,42,49].includes(nodes.board.children.length))
+run("$('week').onclick()")
+assert.equal(nodes.board.children.length,14)
 run("edit(null,'2035-04-04');$('title').value='Test';$('caption').value='texte';$('profiles').children[0].onclick();$('profiles').children[1].onclick();p.targets[1].text='variante'")
 await run("save('scheduled')")
 assert.equal(JSON.parse(stored).posts[0].targets[1].text,'variante')
-run("$('client').value='1';list=true;render()")
-assert.equal(nodes.board.children[0].children.length,1)
+run("$('client').value='1';view='all';render()")
+assert.equal(nodes.board.children.length,1)
 assert.equal(run("utc('2030-07-12T20:30')"),'2030-07-12T18:30:00.000Z')
 assert.equal(run("utc('2030-01-12T20:30')"),'2030-01-12T19:30:00.000Z')
 assert.throws(()=>run("utc('2027-03-28T02:30')"))
@@ -62,3 +68,15 @@ assert.equal(JSON.parse(stored).posts[0].targets[0].offset,3420)
 await run("$('month').value='2026-12';refreshReport()")
 assert.equal(nodes.stats.children.length,4)
 console.log('OK · Reel, JPEG, position vidéo, suivi asynchrone, rapport')
+
+run("edit(null,'2035-02-05');$('profiles').children[0].onclick()")
+assert.equal(nodes.profiles.children[0]['aria-pressed'],'true')
+assert.equal(nodes.tabs.children.length,1)
+assert.ok(nodes.hint.textContent.includes('JPEG'))
+run("$('profiles').children[1].onclick();$('reelBtn').onclick()")
+assert.equal(nodes.tabs.children.length,2)
+assert.ok(nodes.hint.textContent.includes('Facebook'))
+run("$('profiles').children[1].onclick();$('media').value='https://assets.test/clip.mp4';mediaChange()")
+assert.equal(nodes.hint.textContent,'')
+assert.equal(nodes.covers.children.length,1)
+console.log('OK · sélection multiple, avertissements, aperçu, miniature')
