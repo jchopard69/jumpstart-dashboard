@@ -27,7 +27,7 @@ class Element{
 }
 const nodes={},getElementById=id=>nodes[id]??=new Element()
 let stored=null
-const ctx=vm.createContext({matchMedia:()=>({matches:false}),Image:Element,crypto,Option:class{constructor(text,value){this.value=value}},structuredClone,localStorage:{getItem:()=>stored,setItem:(k,v)=>stored=v},document:{querySelector:getElementById,getElementById,createElement:()=>new Element(),querySelectorAll:()=>[]}})
+const ctx=vm.createContext({URL,matchMedia:()=>({matches:false}),Image:Element,crypto,Option:class{constructor(text,value){this.value=value}},structuredClone,localStorage:{getItem:()=>stored,setItem:(k,v)=>stored=v},document:{querySelector:getElementById,getElementById,createElement:()=>new Element(),querySelectorAll:()=>[]}})
 const run=s=>vm.runInContext(s,ctx)
 run(readFileSync('planning-kit/ui.html','utf8').split('<script>')[1].split('</script>')[0])
 assert.ok([35,42,49].includes(nodes.board.children.length))
@@ -37,7 +37,7 @@ run("edit(null,'2035-04-04');$('title').value='Test';$('caption').value='texte';
 await run("save('scheduled')")
 assert.equal(JSON.parse(stored).posts[0].targets[1].text,'variante')
 run("$('client').value='1';view='all';render()")
-assert.equal(nodes.board.children.length,1)
+assert.equal(nodes.board.children[0].className,'empty')
 assert.equal(run("utc('2030-07-12T20:30')"),'2030-07-12T18:30:00.000Z')
 assert.equal(run("utc('2030-01-12T20:30')"),'2030-01-12T19:30:00.000Z')
 assert.throws(()=>run("utc('2027-03-28T02:30')"))
@@ -75,8 +75,70 @@ assert.equal(nodes.tabs.children.length,1)
 assert.ok(nodes.hint.textContent.includes('JPEG'))
 run("$('profiles').children[1].onclick();$('reelBtn').onclick()")
 assert.equal(nodes.tabs.children.length,2)
-assert.ok(nodes.hint.textContent.includes('Facebook'))
+assert.ok(nodes.hint.textContent.includes('MP4'))
 run("$('profiles').children[1].onclick();$('media').value='https://assets.test/clip.mp4';mediaChange()")
 assert.equal(nodes.hint.textContent,'')
 assert.equal(nodes.covers.children.length,1)
 console.log('OK · sélection multiple, avertissements, aperçu, miniature')
+import {facebookStep,linkedinStep} from '../lib/planning/video.ts'
+import {publishText} from '../lib/planning/core.ts'
+const src='https://jumpstartstudio.fr/movie.mp4',pic='https://jumpstartstudio.fr/thumb.jpg'
+const base={id:'a',external:'999',text:'film',platform:'facebook'}
+let log=[]
+const resp=[{video_id:'321'},{success:true},{success:true},{status:{publishing_phase:{status:'in_progress'}}},{status:{publishing_phase:{status:'complete'}}}]
+const facebook=t=>facebookStep(t,src,t.text,'fake','v25.0',async(u,o)=>{log.push([u,o]);return Response.json(resp.shift())})
+const uploaded=await facebook(base)
+assert.equal(uploaded.container,'321')
+assert.equal(log[1][1].headers.file_url,src)
+assert.equal(log[2][1].body.get('video_state'),'PUBLISHED')
+assert.equal(await facebook(uploaded),uploaded)
+assert.equal((await facebook(uploaded)).result,'Publié · 321')
+assert.equal(log.filter(([,o])=>o.body?.get('upload_phase')==='finish').length,1)
+const li={...base,platform:'linkedin',cover:pic}
+const root='https://www.linkedin.com/dms-uploads/',urn='urn:li:video:ABC-1'
+const stages=['PROCESSING','AVAILABLE']
+let published=0,uploadedParts=[]
+const sendLi=async(u,o)=>{
+ if(u===src||u===pic){
+  assert.equal(o.headers,undefined)
+  return new Response(new Uint8Array([0,1,2,3,4]),{headers:{'content-type':u===pic?'image/jpeg':'video/mp4'}})
+ }
+ if(u.endsWith('initializeUpload')){
+  const init=JSON.parse(o.body).initializeUploadRequest
+  assert.equal(init.owner,'urn:li:organization:999')
+  if(u.includes('/images'))return Response.json({value:{image:'urn:li:image:XYZ',uploadUrl:root+'image'}})
+  assert.equal(init.uploadThumbnail,true)
+  return Response.json({value:{video:urn,thumbnailUploadUrl:root+'thumb',uploadToken:'',uploadInstructions:[{firstByte:0,lastByte:2,uploadUrl:root+'1'},{firstByte:3,lastByte:6,uploadUrl:root+'2'}]}})
+ }
+ if(u.startsWith(root)){
+  if(u.endsWith('thumb'))assert.equal(o.headers['media-type-family'],'STILLIMAGE')
+  else if(!u.endsWith('image'))uploadedParts.push(Array.from(new Uint8Array(o.body)))
+  return new Response(null,{status:201,headers:{etag:'"'+u.slice(-1)+'"'}})
+ }
+ if(u.endsWith('finalizeUpload')){
+  assert.deepEqual(JSON.parse(o.body).finalizeUploadRequest.uploadedPartIds,['1','2'])
+  return new Response(null,{status:200})
+ }
+ if(u.endsWith('/posts')){
+  published++
+  assert.equal(JSON.parse(o.body).content.media.id,urn)
+  return new Response(null,{status:201,headers:{'x-restli-id':'post-1'}})
+ }
+ if(u.endsWith(encodeURIComponent(urn)))return Response.json({status:stages.shift()})
+ throw Error('Appel inattendu')
+}
+const doLi=(t,url=src)=>linkedinStep(t,url,true,'fake','202611',asset=>publishText('linkedin',t.external,t.text,'fake','202611',sendLi,asset),sendLi)
+const asset=await doLi(li)
+assert.deepEqual(uploadedParts,[[0,1,2],[3,4]])
+assert.equal(asset.container,urn)
+assert.equal(await doLi(asset),asset)
+assert.equal(published,0)
+assert.equal((await doLi(asset)).result,'Publié · post-1')
+assert.equal(published,1)
+await assert.rejects(doLi(li,'https://invalid.example/video.mp4'),/Source non autorisée/)
+assert.equal((await linkedinStep(li,pic,false,'fake','202611',async()=>'',sendLi)).container,'urn:li:image:XYZ')
+run("$('profiles').children[1].onclick();$('profiles').children[2].onclick();preview()")
+assert.equal(nodes.tabs.children.length,3)
+assert.equal(nodes.covers.children.length,2)
+assert.equal(nodes['[data-save="scheduled"]'].disabled,false)
+console.log('OK · Reel Facebook, photo et vidéo LinkedIn, fragments, miniature, suivi, sélection des trois réseaux')
