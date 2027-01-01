@@ -1,3 +1,4 @@
+import {facebookStep,linkedinStep} from '@/lib/planning/video'
 import {createSupabaseServiceClient} from '@/lib/supabase/server'
 import {publishingToken} from '@/lib/planning/access'
 import {getLinkedInVersion} from '@/lib/social-platforms/linkedin/config'
@@ -12,6 +13,8 @@ export async function POST(req:Request){
  const {data:valid}=await db.from('js_dispatch_ticket').delete().eq('ticket',ticket).gt('created_at',new Date(Date.now()-90000).toISOString()).select('ticket').maybeSingle()
  if(!valid)return new Response(null,{status:403})
  const now=new Date().toISOString()
+ // A stopped worker may have submitted a post. Never retry that post automatically.
+ await db.from('js_planning').update({state:'attention',changed:now}).eq('state','running').lt('changed',new Date(Date.now()-180000).toISOString())
  const due=await db.from('js_planning').select('*').in('state',['scheduled','processing']).lte('due',now).order('due').limit(4)
  if(due.error) return new Response(null,{status:503})
  await Promise.all(due.data.map(async p=>{
@@ -20,13 +23,18 @@ export async function POST(req:Request){
   if(!claim.data) return
   const targets=await Promise.all((p.targets as Target[]).map(async t=>{
    if(t.result)return t
-   if(p.kind==='reel'&&t.platform!=='instagram')return {...t,result:'Vidéo à publier manuellement'}
+   if(p.kind==='reel'&&!['facebook','instagram','linkedin'].includes(t.platform))return {...t,result:'Vidéo à publier manuellement'}
    if(Date.now()-Date.parse(p.due)>(t.container?1800000:300000)) return {...t,result:'Délai dépassé'}
-   if(!['instagram','facebook','twitter','linkedin'].includes(t.platform)||(['twitter','linkedin'].includes(t.platform)&&p.media)) return {...t,result:'Publication manuelle'}
+   if(!['instagram','facebook','twitter','linkedin'].includes(t.platform)||(t.platform==='twitter'&&p.media)) return {...t,result:'Publication manuelle'}
    try{
     const {data:a}=await db.from('social_accounts').select('id,account_name,external_account_id,platform,tenants!inner(is_active,is_demo)').eq('id',t.id).eq('tenant_id',p.tenant_id).eq('tenants.is_active',true).eq('tenants.is_demo',false).single()
     if(!a||a.external_account_id!==t.external||a.platform!==t.platform) throw Error()
     const token=await publishingToken(a.id,p.tenant_id,t.platform,t.external)
+    if(p.kind==='reel'&&t.platform==='facebook')return await facebookStep(t,p.media,t.text||p.caption,token,META_CONFIG.apiVersion)
+    if(t.platform==='linkedin'&&p.media){
+     const version=getLinkedInVersion()
+     return await linkedinStep(t,p.media,p.kind==='reel',token,version,urn=>publishText('linkedin',t.external,t.text||p.caption,token,version,fetch,urn))
+    }
     if(['twitter','linkedin'].includes(t.platform)){
      const postId=await publishText(t.platform,t.external,t.text||p.caption,token,getLinkedInVersion())
      return {...t,result:'Publié · '+postId}

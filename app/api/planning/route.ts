@@ -30,7 +30,7 @@ export async function POST(req:Request){
  const {db,accounts}=await catalog()
  if(p.state==='scheduled'){
   if(!live)return fail('Programmation désactivée sur cet environnement.')
-  if(!Array.isArray(p.targets)||p.targets.some(t=>!accounts.some(a=>a.id===t.id&&a.tenant_id===p.tenant_id&&a.auto&&(p.kind==='reel'?a.platform==='instagram':!p.media||['instagram','facebook'].includes(a.platform)))))return fail('Vérifie les autorisations et le format pour chaque destination. Enregistre un brouillon pour les destinations manuelles.')
+  if(!Array.isArray(p.targets)||p.targets.some(t=>!accounts.some(a=>a.id===t.id&&a.tenant_id===p.tenant_id&&a.auto&&(!p.media||['instagram','facebook','linkedin'].includes(a.platform)))))return fail('Vérifie les autorisations et le format pour chaque destination. Enregistre un brouillon pour les destinations manuelles.')
  }
  const edit={editor:user.id,changed:new Date().toISOString()}
  let fields
