@@ -19,7 +19,10 @@ dialog{width:min(980px,96vw);max-width:100%;max-height:94dvh;padding:24px;border
 <main><div class="row hero"><div><select id="client" aria-label="Client"></select><div id="badges" class="row"></div></div><button class="primary push" id="add" disabled>＋ Créer un post</button></div>
 <div role="status" id="notice"></div><div id="overview"></div><nav><button id="prev" aria-label="Période précédente">‹</button><button id="next" aria-label="Période suivante">›</button><b id="period"></b><button id="today">Aujourd’hui</button><select class="push" id="filter" aria-label="Statut"></select><div class="switch"><button id="monthView">Mois</button><button id="week">Semaine</button><button id="all">Liste</button></div></nav>
 <div id="emptyHelp" hidden></div><section id="board"></section><div class="row legend"><span class="draft">Brouillon</span><span class="scheduled">Programmé</span><span class="done">Publié</span><span class="attention">À traiter</span><small class="push">Heure de Paris · 500 dernières modifications</small></div></main></div>
-<dialog id="access"><div class="row"><h2>Comptes connectés</h2><button class="push" onclick="this.closest('dialog').close()" aria-label="Fermer">×</button></div><p id="owner"></p><div id="networks"></div><p class="row"><a href="/admin/planning/connexions">État des connexions</a><a class="push" id="manage">Gérer les comptes</a></p></dialog>
+<dialog id="access"><div class="row"><h2>Comptes connectés</h2><button class="push" onclick="this.closest('dialog').close()" aria-label="Fermer">×</button></div><p id="owner"></p><div id="networks"></div><p class="row"><a href="/admin/planning/connexions">État des connexions</a><a class="push" id="manage">Gérer les comptes</a></p><details id="agency"><summary>Autorisations de toute l’agence</summary>
+<p>Activer la publication pour tous les comptes déjà rattachés aux clients actifs et administrés par ton profil. Aucun post ne sera envoyé.</p>
+<form action="/api/planning/agency" method="post" class="row"><button name="provider" value="meta">Autoriser les comptes Meta</button><button name="provider" value="linkedin">Autoriser les organisations LinkedIn</button></form>
+<p class="muted">LinkedIn utilise le profil administrateur connecté à JumpStart Studio. Les comptes non reconnus restent inchangés.</p></details></dialog>
 <dialog id="modal"><div class="row top"><div><span class="over" id="tenantName"></span><h2 id="heading"></h2></div><button id="previewJump">Aperçu ↓</button><button class="push" id="close" aria-label="Fermer">×</button></div>
 <div class="split"><fieldset id="fields"><div class="row"><h3>1. Où publier ?</h3><span class="push" id="count"></span></div>
 <div id="profiles"></div><div id="hint"></div>
@@ -555,8 +558,10 @@ async function init(){
   const status=q.get('access')
   $('notice').textContent=!data.live?'Envois suspendus':status==='ok'?'Autorisation enregistrée.':status?'Compte ou permission à vérifier.':''
   if(status==='ok')$('notice').className='good'
+  const result=/^(meta|linkedin)-(\d+)-(\d+)$/.exec(status||'')
+  if(result){$('notice').textContent=(result[1]==='meta'?'Meta':'LinkedIn')+' · '+result[2]+' comptes autorisés sur '+result[3];$('notice').className=result[2]===result[3]?'good':''}
  }
- $('add').disabled=false
+ $('agency').hidden=demo||!data.live;$('add').disabled=false
  render()
 }
 init().catch(e=>{$('notice').textContent='Chargement impossible · '+e.message;$('add').disabled=true})

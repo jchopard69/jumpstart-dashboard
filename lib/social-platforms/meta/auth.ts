@@ -14,6 +14,7 @@ interface MetaTokenResponse {
 }
 
 interface MetaPage {
+  tasks?: string[];
   id: string;
   name: string;
   access_token: string;
@@ -191,7 +192,7 @@ export async function fetchUserPages(accessToken: string): Promise<MetaPage[]> {
   const allPages: MetaPage[] = [];
   let nextUrl: string | null = buildUrl(`${config.graphUrl}/me/accounts`, {
     access_token: accessToken,
-    fields: config.pageFields,
+    fields: config.pageFields + ',tasks',
     limit: 100,
   });
 
@@ -304,6 +305,7 @@ export async function handleMetaOAuthCallback(
       tokenExpiresAt: undefined, // Page tokens don't expire
       scopes: grantedScopes,
       metadata: {
+          pageTasks: page.tasks || [],
         category: page.category,
         fanCount: page.fan_count,
         followersCount: page.followers_count,
@@ -323,6 +325,7 @@ export async function handleMetaOAuthCallback(
         tokenExpiresAt: undefined, // Inherits from page token
         scopes: grantedScopes,
         metadata: {
+          pageTasks: page.tasks || [],
           parentPageId: page.id,
           parentPageName: page.name,
           followersCount: ig.followers_count,
