@@ -1,0 +1,28 @@
+.jsWatch{max-width:1220px;margin:auto;padding:clamp(10px,2vw,26px);font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.jsWatch header{background:radial-gradient(ellipse at 98% 0%,#8657df,transparent 58%),#25194a;border-radius:26px;padding:clamp(22px,4vw,46px);color:white}
+.jsWatch header small{font-weight:750;color:#e3d8ff;letter-spacing:.11em}
+.jsWatch h1{font-size:clamp(28px,4vw,46px);letter-spacing:-.04em;font-weight:800;line-height:1.1;margin:12px 0}
+.jsWatch header p{font-size:16px}
+.jsWatch header div{color:#e0d0ff;margin-top:18px}
+.jsWatch nav,.jsWatch footer,.watchTop{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.jsWatch nav{margin:14px 0}
+.jsWatch nav a{padding:9px 14px;border:1px solid hsl(var(--border));border-radius:24px;font-weight:600}
+.jsWatch nav a:hover,.jsWatch nav a[aria-current=true]{background:#6237c7;color:white;border-color:#6237c7}
+.jsWatch summary{cursor:pointer;font-weight:650}
+.jsWatch .watchNav{border-bottom:1px solid hsl(var(--border));padding:14px 0}
+.jsWatch details p{margin:10px 0}
+.jsWatch section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,302px),1fr));gap:16px}
+.jsWatch article{display:flex;flex-direction:column;border:1px solid hsl(var(--border));border-radius:20px;padding:20px;gap:12px;background:hsl(var(--card));box-shadow:0 6px 26px #29126008}
+.jsWatch small,.watchCount{display:block;color:hsl(var(--muted-foreground));font-size:12px}
+.watchCount{margin:20px 0 12px}
+.jsWatch .watchTop{justify-content:space-between}
+.jsWatch .watchTop b{border-radius:8px;padding:5px 10px;color:white;font-size:12px}
+.watchIg{background:linear-gradient(115deg,#7433b9,#be2362)}
+.watchTk{background:#121221;box-shadow:-2px 1px #25f4ee,2px -1px #fe2c55}
+.jsWatch .watchHandle{font-weight:600}
+.jsWatch h2{font-weight:750;font-size:18px;line-height:1.32;letter-spacing:-.02em}
+.jsWatch strong{font-size:26px;letter-spacing:-.035em}
+.jsWatch aside{margin-top:auto;background:#9365f517;padding:15px;border-radius:14px}
+.jsWatch aside b{font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.jsWatch footer a{font-size:13px;font-weight:650;text-decoration:underline;text-underline-offset:3px;margin-right:6px}
+.jsWatch a:hover{text-decoration:underline}
