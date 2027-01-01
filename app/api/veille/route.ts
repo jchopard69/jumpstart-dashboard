@@ -1,3 +1,4 @@
+import {discover} from '@/lib/veille/discover'
 import {createSupabaseServiceClient} from '@/lib/supabase/server'
 import {META_CONFIG} from '@/lib/social-platforms/meta/config'
 import {decryptToken} from '@/lib/crypto'
@@ -7,13 +8,14 @@ export async function POST(req:Request){
   const ticket=req.headers.get('authorization')?.match(/^Bearer ([0-9a-f-]{36})$/)?.[1]
   if(!ticket||process.env.VERCEL_ENV!=='production')return new Response(null,{status:403})
   const db=createSupabaseServiceClient()
-  const {data:ok}=await db.from('js_watch_ticket').delete().eq('ticket',ticket).gt('created_at',new Date(Date.now()-120000).toISOString()).select('ticket').maybeSingle()
+  const {data:ok}=await db.from('js_watch_ticket').delete().eq('ticket',ticket).gt('created_at',new Date(Date.now()-120000).toISOString()).select('ticket,topics').maybeSingle()
   if(!ok)return new Response(null,{status:403})
   const {data:agency}=await db.from('tenants').select('id').eq('slug','jumpstart-studio').eq('is_active',true).single()
   if(!agency)return new Response(null,{status:503})
   const {data:ig}=await db.from('social_accounts').select('external_account_id,token_encrypted').eq('tenant_id',agency.id).eq('platform','instagram').eq('account_name','jumpstart.studio').eq('auth_status','active').single()
   if(!ig?.token_encrypted||!process.env.ENCRYPTION_SECRET)return new Response(null,{status:503})
   const token=decryptToken(ig.token_encrypted,process.env.ENCRYPTION_SECRET)
+  if(ok.topics)return discover(db,ig.external_account_id,token)
   const queue=handles.slice()
   let saved=0,stopped=false
   const started=Date.now()
