@@ -20,6 +20,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   // Fetch enriched tenant data for ClientSwitcher
   const supabase = createSupabaseServiceClient();
+  const { count: pendingIdeas } = await supabase.from("js_editorial_ideas").select("id",{count:"exact",head:true}).eq("status","received");
   const [{ data: tenants }, { data: accounts }, { data: syncLogs }] = await Promise.all([
     supabase.from("tenants").select("id,name,slug,is_active").eq("is_active", true).order("name"),
     supabase.from("social_accounts").select("tenant_id,platform"),
@@ -86,6 +87,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                     <AdminNavLink href="/admin/clients">Clients</AdminNavLink>
                     <AdminNavLink href="/admin/users">Utilisateurs</AdminNavLink>
                     <a className="px-3 py-2 text-sm font-medium" href="/admin/planning">Publication</a>
+                    <a className="px-3 py-2 text-sm font-medium" href="/admin/idees">Idées clients {pendingIdeas ? "("+pendingIdeas+")" : ""}</a>
                     <AdminNavLink href="/admin/reports">Rapports</AdminNavLink>
                     <AdminNavLink href="/admin/health">Santé</AdminNavLink>
                     <AdminNavLink href="/admin/settings">Réglages</AdminNavLink>
@@ -119,6 +121,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                     <AdminNavLink href="/admin/clients">Clients</AdminNavLink>
                     <AdminNavLink href="/admin/users">Utilisateurs</AdminNavLink>
                     <a className="px-3 py-2 text-sm font-medium" href="/admin/planning">Publication</a>
+                    <a className="px-3 py-2 text-sm font-medium" href="/admin/idees">Idées clients {pendingIdeas ? "("+pendingIdeas+")" : ""}</a>
                     <AdminNavLink href="/admin/reports">Rapports</AdminNavLink>
                     <AdminNavLink href="/admin/health">Santé</AdminNavLink>
                     <AdminNavLink href="/admin/settings">Réglages</AdminNavLink>
