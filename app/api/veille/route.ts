@@ -1,3 +1,4 @@
+import {relevant} from '@/lib/veille/topics'
 import {discover} from '@/lib/veille/discover'
 import {createSupabaseServiceClient} from '@/lib/supabase/server'
 import {META_CONFIG} from '@/lib/social-platforms/meta/config'
@@ -15,8 +16,8 @@ export async function POST(req:Request){
   const {data:ig}=await db.from('social_accounts').select('external_account_id,token_encrypted').eq('tenant_id',agency.id).eq('platform','instagram').eq('account_name','jumpstart.studio').eq('auth_status','active').single()
   if(!ig?.token_encrypted||!process.env.ENCRYPTION_SECRET)return new Response(null,{status:503})
   const token=decryptToken(ig.token_encrypted,process.env.ENCRYPTION_SECRET)
-  if(ok.topics)return discover(db,ig.external_account_id,token)
-  const queue=handles.slice()
+  const sources=ok.topics?await discover(db):new Map<string,number>()
+  const queue=ok.topics?Array.from(sources.keys()):handles.slice()
   let saved=0,stopped=false
   const started=Date.now()
   async function read(handle:string){
@@ -40,8 +41,10 @@ export async function POST(req:Request){
       for(const p of feed.media?.data||[]){
         const id=String(p.permalink).match(/^https:\/\/(?:www\.)?instagram\.com\/(?:p|reel|tv)\/([\w-]{5,30})\/?(?:\?.*)?$/)?.[1]
         if(!id||!(Date.parse(p.timestamp)>started-60*86400000))continue
+        const sector=sources.get(handle)
+        if(sector!==undefined&&(!p.caption||!relevant(sector,String(p.caption))||Date.parse(p.timestamp)<started-30*86400000))continue
         const before=old?.find(x=>x.post_id===id)
-        rows.push({network:'instagram',post_id:id,handle,title:Array.from(String(p.caption||'').trim()).slice(0,170).join(''),
+        rows.push({...(sector!==undefined?{sector}:{}),network:'instagram',post_id:id,handle,title:Array.from(String(p.caption||'').trim()).slice(0,170).join(''),
           kind:p.permalink.includes('/reel/')?'Reel':p.media_type==='CAROUSEL_ALBUM'?'Carrousel':p.media_type==='VIDEO'?'Vidéo':'Image',
           score:Number.isSafeInteger(p.like_count)&&Number.isSafeInteger(p.comments_count)?p.like_count+p.comments_count:null,
           prior_score:before?.score??null,prior_at:before?.observed??null,observed:stamp,published:p.timestamp})
