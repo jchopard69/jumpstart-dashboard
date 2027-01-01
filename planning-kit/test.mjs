@@ -142,3 +142,29 @@ assert.equal(nodes.tabs.children.length,3)
 assert.equal(nodes.covers.children.length,2)
 assert.equal(nodes['[data-save="scheduled"]'].disabled,false)
 console.log('OK · Reel Facebook, photo et vidéo LinkedIn, fragments, miniature, suivi, sélection des trois réseaux')
+import {CHUNK,MAX,rangeFor,readVideo,signVideo} from '../lib/planning/parts.ts'
+process.env.ENCRYPTION_SECRET=crypto.randomUUID()
+const key=crypto.randomUUID()+'/video/'+crypto.randomUUID()
+const link=signVideo(key,MAX)
+assert.equal(readVideo(link).size,MAX)
+assert.throws(()=>readVideo(link+'0'))
+assert.throws(()=>readVideo(signVideo(key,MAX+1)))
+assert.deepEqual(rangeFor(null,MAX),[0,MAX-1])
+assert.deepEqual(rangeFor('bytes=-1',MAX),[MAX-1,MAX-1])
+assert.deepEqual(rangeFor('bytes=10-',MAX),[10,MAX-1])
+assert.equal(rangeFor('bytes=12-4',MAX),null)
+const segments=Array.from({length:125},(_,i)=>({firstByte:i*CHUNK/2,lastByte:(i+1)*CHUNK/2-1,uploadUrl:root+i}))
+let bytesSent=0
+const big=await linkedinStep({...li,cover:''},link,true,'fake','202611',async()=>assert.fail(),async(u,o)=>{
+ if(u.endsWith('initializeUpload'))return Response.json({value:{video:urn,uploadInstructions:segments}})
+ if(u.endsWith('finalizeUpload')){
+  assert.equal(JSON.parse(o.body).finalizeUploadRequest.uploadedPartIds.length,125)
+  return new Response(null,{status:200})
+ }
+ assert.ok(u.startsWith(root))
+ bytesSent+=o.body.byteLength
+ return new Response(null,{status:200,headers:{etag:'part-'+u.slice(root.length)}})
+}, {size:MAX,read:async(a,b)=>{assert.ok(b-a+1<=CHUNK*2);return new Uint8Array(b-a+1)},seal:()=>assert.fail()})
+assert.equal(bytesSent,MAX)
+assert.equal(big.container,urn)
+console.log('OK · 500 Mio simulés, 125 parties LinkedIn, lien signé et lecture partielle')
