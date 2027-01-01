@@ -24,7 +24,8 @@ export async function planningAuth(id:string|null,tenant:string,provider:string,
  return {url:auth.toString(),state:next}
 }
 export async function finishPlanning(state:string,tenant:string,accounts:SocialAccount[]){
- const {publish}=JSON.parse(Buffer.from(state,'base64url').toString())
+ const {publish,agency}=JSON.parse(Buffer.from(state,'base64url').toString())
+ if(agency==='meta')return '/admin/planning?access='+await grantAgency('meta',accounts)
  if(!publish)return null
  const a=await account(publish,tenant)
  const match=accounts.find(x=>x.platform===a.platform&&x.platformUserId===a.external_account_id)
@@ -48,4 +49,31 @@ export async function publishingToken(id:string,tenant:string,platform:string,ex
  const {error}=await db.from('js_publish_access').update({token_encrypted:encryptToken(refreshed.accessToken,key()),refresh_encrypted:refreshed.refreshToken?encryptToken(refreshed.refreshToken,key()):g.refresh_encrypted,expires_at:refreshed.expiresAt?.toISOString()}).eq('account_id',id).eq('granted_at',g.granted_at).select('account_id').single()
  if(error)throw Error('Renouvellement à vérifier')
  return refreshed.accessToken
+}
+
+export async function grantAgency(provider:'meta'|'linkedin',accounts:SocialAccount[]){
+ const db=createSupabaseServiceClient()
+ const platforms=provider==='meta'?['facebook','instagram']:['linkedin']
+ const {data:rows,error}=await db.from('social_accounts')
+  .select('id,tenant_id,external_account_id,platform,tenants!inner(is_active,is_demo)')
+  .in('platform',platforms).eq('tenants.is_active',true).eq('tenants.is_demo',false)
+ if(error||!rows?.length)return 'refused'
+ const grants=[]
+ for(const row of rows){
+  const match=accounts.find(a=>a.platform===row.platform&&a.platformUserId===row.external_account_id)
+  if(!match?.accessToken||!match.scopes?.includes(permissions[row.platform]))continue
+  if(provider==='meta'){
+   const tasks=match.metadata?.pageTasks
+   if(!Array.isArray(tasks)||!tasks.some(x=>['CREATE_CONTENT','MANAGE','PROFILE_PLUS_CREATE_CONTENT','PROFILE_PLUS_FULL_CONTROL'].includes(x)))continue
+  }
+  if(match.tokenExpiresAt&&match.tokenExpiresAt.getTime()<=Date.now())continue
+  grants.push({account_id:row.id,tenant_id:row.tenant_id,external_id:row.external_account_id,platform:row.platform,
+   permission:permissions[row.platform],token_encrypted:encryptToken(match.accessToken,key()),
+   refresh_encrypted:match.refreshToken?encryptToken(match.refreshToken,key()):null,
+   expires_at:match.tokenExpiresAt?.toISOString()||null,granted_at:new Date().toISOString()})
+ }
+ if(!grants.length)return 'refused'
+ const saved=await db.from('js_publish_access').upsert(grants,{onConflict:'account_id'})
+ if(saved.error)return 'error'
+ return provider+'-'+grants.length+'-'+rows.length
 }
