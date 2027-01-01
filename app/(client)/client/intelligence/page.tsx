@@ -1,3 +1,5 @@
+import { Simulator } from "@/components/ideas/simulator";
+import { normalizeReviewPost } from "@/lib/monthly-review";
 import { buildCreativeIntelligence } from "@/lib/creative-intelligence";
 import { CreativeIntelligencePanel } from "@/components/intelligence/creative-intelligence-panel";
 import { cookies } from "next/headers";
@@ -40,6 +42,12 @@ export default async function IntelligencePage({ searchParams }: { searchParams:
   }) : null;
   const deterministicBrief = dashboard && buildDeterministicBrief(buildContext(dashboard, filtered, null, null));
   const creativeIntelligence = dashboard && buildCreativeIntelligence(dashboard.posts);
+  const observations = (dashboard?.posts??[]).map(post=>{
+    const p=normalizeReviewPost(post)
+    const value=(label:string)=>p.visibilityDetails?.find(v=>v.label===label)?.value??null
+    return {account:p.accountId,id:p.id,format:post.media_type==='multi_image'?'Carrousel':p.format,date:p.date,url:p.url,
+      values:{Interactions:p.engagements,Vues:value('Vues'),Impressions:value('Impressions')}}
+  })
   return <main className="mx-auto max-w-6xl space-y-6 [overflow-wrap:anywhere]">
     <header className="review-header">
       <p className="review-eyebrow">JumpStart Studio / {name}</p>
@@ -70,6 +78,9 @@ export default async function IntelligencePage({ searchParams }: { searchParams:
       <button className="rounded-xl border p-2">Appliquer</button>
     </form></details>
 
+    {filtered.length>0&&<Simulator key={JSON.stringify(scope)} tenant={tenantId} posts={observations}
+      accounts={filtered.map(a=>({id:a.id,name:a.account_name+' · '+a.platform}))}
+      now={Date.now()} period={toIsoDate(range.start)+' au '+toIsoDate(range.end)}/>}
     {deterministicBrief ? <>
       <section className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
         <h2 className="text-xl font-semibold">{deterministicBrief.summary}</h2>
