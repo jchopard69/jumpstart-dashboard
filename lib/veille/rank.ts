@@ -8,7 +8,7 @@ export function rank(rows:Entry[],now:number) {
       q.score!==null&&Date.parse(q.published)<Date.parse(p.published)&&Date.parse(q.published)>=Date.parse(p.published)-45*day)
       .map(q=>q.score!).sort((a,b)=>a-b)
     const n=ref.length
-    const med=n>=5?(ref[Math.floor((n-1)/2)]+ref[Math.floor(n/2)])/2:0
+    const med=!p.handle.startsWith('topic.')&&n>=5?(ref[Math.floor((n-1)/2)]+ref[Math.floor(n/2)])/2:0
     const factor=med&&p.score!==null?p.score/med:0
     const hours=p.prior_at?(Date.parse(p.observed)-Date.parse(p.prior_at))/3600000:0
     const gain=hours>=12&&p.prior_score!==null&&p.score!==null?p.score-p.prior_score:null
