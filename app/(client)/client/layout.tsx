@@ -108,6 +108,7 @@ export default async function ClientLayout({ children }: { children: React.React
                   )}
                   <nav className="mt-6 flex flex-col gap-2 text-sm" aria-label="Navigation client">
                     <NavLink href="/client/dashboard">Bilan social media</NavLink>
+                    {!isAdmin && !isDemoTenant && <NavLink href="/client/idees">Idées & suivi</NavLink>}
                     <NavLink href="/client/strategy">Stratégie JumpStart</NavLink>
                     <NavLink href="/client/demographics">Audience</NavLink>
                     <NavLink href="/client/intelligence">Intelligence</NavLink>

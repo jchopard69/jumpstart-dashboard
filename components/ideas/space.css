@@ -1,0 +1,28 @@
+.jsIdeas{max-width:1060px;margin:auto;padding:clamp(10px,2vw,28px);line-height:1.55;overflow-wrap:anywhere}
+.jsIdeas header{background:radial-gradient(ellipse at 100% 0%,#8f61ff 0,transparent 58%),#26134f;color:white;padding:clamp(22px,4vw,48px);border-radius:24px}
+.jsIdeas header small{font-weight:700;color:#e4d8ff;letter-spacing:.08em;text-transform:uppercase}
+.jsIdeas h1{font-size:clamp(26px,4vw,44px);line-height:1.14;letter-spacing:-.04em;font-weight:800;margin:12px 0}
+.jsIdeas header a{display:inline-block;margin-top:18px;color:white}
+.jsIdeas h2{font-size:21px;font-weight:750;letter-spacing:-.03em}
+.jsIdeas p{margin:8px 0;white-space:pre-wrap}
+.jsIdeas small{display:block;color:hsl(var(--muted-foreground));font-size:12px}
+.jsIdeas a,.jsIdeas summary{font-weight:650;cursor:pointer;color:#8954ee}
+.jsIdeas .ideaGrid,.ideaFilters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:22px;margin-top:24px;align-items:start}
+.jsIdeas article,.jsIdeas #composer,.jsIdeas .ideaChoice{padding:20px;border:1px solid hsl(var(--border));background:hsl(var(--card));border-radius:18px;margin:12px 0}
+.jsIdeas .ideaChoice{width:100%;display:block;padding:12px;text-align:left;color:inherit;font-weight:400}
+.jsIdeas .ideaChoice:hover,.jsIdeas .ideaChoice[aria-pressed=true]{border-color:#8551f9;box-shadow:0 0 0 2px #8454ff44}
+.ideaPreview{display:flex;align-items:center;gap:14px;min-width:0;font-size:14px}
+.ideaPreview>:first-child{width:68px;height:80px;border-radius:10px;object-fit:cover;flex-shrink:0;background:#8866ff22}
+.ideaExcerpt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.jsIdeas :is(textarea,input,select){border-radius:12px;border:1px solid hsl(var(--border));padding:12px;background:hsl(var(--background));color:inherit;width:100%;margin:8px 0;font-weight:400;font-size:16px}
+.jsIdeas label{display:block;margin-top:14px;font-weight:650}
+.jsIdeas button{background:#6435cf;color:white;padding:12px 18px;font-weight:650;border-radius:12px;margin-top:12px}
+.jsIdeas button:disabled{opacity:.55}
+.jsIdeas button.ideaMore{background:transparent;color:inherit;padding:5px;text-decoration:underline}
+.jsIdeas #suivi{margin-top:32px;scroll-margin-top:90px}
+.jsIdeas strong{display:inline-block;margin:8px 0;padding:4px 12px;border-radius:20px;background:#eee7ff;color:#4c2698;font-size:13px}
+.jsIdeas strong:is([data-stage=planned],[data-stage=done]){background:#cff9e3;color:#07563e}
+.jsIdeas blockquote{margin:14px 0;padding:16px;border-left:3px solid #9064ff;background:#9966ff12}
+.jsIdeas summary{margin-top:14px}
+.jsIdeas nav{display:flex;gap:20px}
+@media(max-width:640px){.jsIdeas .ideaFilters{gap:0}.jsIdeas article,.jsIdeas #composer{padding:15px}}
