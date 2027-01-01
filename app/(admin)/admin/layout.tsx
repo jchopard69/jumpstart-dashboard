@@ -87,6 +87,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                     <AdminNavLink href="/admin/clients">Clients</AdminNavLink>
                     <AdminNavLink href="/admin/users">Utilisateurs</AdminNavLink>
                     <a className="px-3 py-2 text-sm font-medium" href="/admin/planning">Publication</a>
+                    <a className="px-3 py-2 text-sm font-medium" href="/admin/veille">Veille</a>
                     <a className="px-3 py-2 text-sm font-medium" href="/admin/idees">Idées clients {pendingIdeas ? "("+pendingIdeas+")" : ""}</a>
                     <AdminNavLink href="/admin/reports">Rapports</AdminNavLink>
                     <AdminNavLink href="/admin/health">Santé</AdminNavLink>
@@ -121,6 +122,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                     <AdminNavLink href="/admin/clients">Clients</AdminNavLink>
                     <AdminNavLink href="/admin/users">Utilisateurs</AdminNavLink>
                     <a className="px-3 py-2 text-sm font-medium" href="/admin/planning">Publication</a>
+                    <a className="px-3 py-2 text-sm font-medium" href="/admin/veille">Veille</a>
                     <a className="px-3 py-2 text-sm font-medium" href="/admin/idees">Idées clients {pendingIdeas ? "("+pendingIdeas+")" : ""}</a>
                     <AdminNavLink href="/admin/reports">Rapports</AdminNavLink>
                     <AdminNavLink href="/admin/health">Santé</AdminNavLink>

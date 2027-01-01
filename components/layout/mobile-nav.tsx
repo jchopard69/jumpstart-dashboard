@@ -41,6 +41,7 @@ const navItems: NavItem[] = [
       </svg>
     )
   },
+  { href: "/client/veille", label: "Veille", icon: <span aria-hidden="true" className="text-xl">◎</span> },
   { href: "/client/intelligence", label: "Intelligence", icon: <span aria-hidden="true" className="text-xl">✧</span> },
   {
     href: "/client/demographics",

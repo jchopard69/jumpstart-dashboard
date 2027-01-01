@@ -7,7 +7,7 @@ import {Board,type Idea} from './board'
 import './space.css'
 
 const fields='id,platform,caption,posted_at,media_type,thumbnail_url,media_url,url,metrics,tenant_id'
-export async function IdeaSpace({admin=false,tenantId,source='',page='1'}:{admin?:boolean;tenantId?:string;source?:string;page?:string}){
+export async function IdeaSpace({inspiration="",admin=false,tenantId,source='',page='1'}:{inspiration?:string;admin?:boolean;tenantId?:string;source?:string;page?:string}){
   const profile=await getSessionProfile()
   let client='',name=''
   const preview=!admin && profile.role==='agency_admin'
@@ -52,7 +52,7 @@ export async function IdeaSpace({admin=false,tenantId,source='',page='1'}:{admin
   if(initial&&!posts.some(p=>p.id===source))posts.unshift(normalizeReviewPost(initial))
   const path=admin?'/admin/idees?':'/client/idees?tenantId='+client+'&'
   return <section className="jsIdeas">
-    <Board preview={preview} key={client+source+n} tenant={client} name={name} posts={posts} source={source} ideas={ideas} admin={admin}/>
+    <Board inspiration={inspiration} preview={preview} key={client+source+n} tenant={client} name={name} posts={posts} source={source} ideas={ideas} admin={admin}/>
     <nav aria-label="Pages du suivi">{n>1&&<a href={path+'page='+(n-1)}>← Précédent</a>} {(count||0)>n*50&&<a href={path+'page='+(n+1)}>Suivant →</a>}</nav>
   </section>
 }

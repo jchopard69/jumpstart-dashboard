@@ -34,9 +34,9 @@ function ResponseForm({idea}:{idea:Idea}){
     {error&&<p role="alert">{error}</p>}<button disabled={busy}>{busy?'Enregistrement…':'Enregistrer la réponse'}</button>
   </form>
 }
-export function Board({tenant,name,posts,source,ideas,admin,preview}:{preview:boolean;tenant:string;name:string;posts:ReviewPost[];source:string;ideas:Idea[];admin:boolean}){
+export function Board({inspiration,tenant,name,posts,source,ideas,admin,preview}:{inspiration:string;preview:boolean;tenant:string;name:string;posts:ReviewPost[];source:string;ideas:Idea[];admin:boolean}){
   const [selected,select]=useState(posts.find(p=>p.id===source))
-  const [message,setMessage]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false)
+  const [message,setMessage]=useState(inspiration),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false)
   const [query,search]=useState(''),[limit,expand]=useState(3),[filter,setFilter]=useState(''),[term,setTerm]=useState('')
   const [key,setKey]=useState('')
   const router=useRouter()
