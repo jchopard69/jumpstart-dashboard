@@ -34,7 +34,7 @@ function ResponseForm({idea}:{idea:Idea}){
     {error&&<p role="alert">{error}</p>}<button disabled={busy}>{busy?'Enregistrement…':'Enregistrer la réponse'}</button>
   </form>
 }
-export function Board({tenant,name,posts,source,ideas,admin}:{tenant:string;name:string;posts:ReviewPost[];source:string;ideas:Idea[];admin:boolean}){
+export function Board({tenant,name,posts,source,ideas,admin,preview}:{preview:boolean;tenant:string;name:string;posts:ReviewPost[];source:string;ideas:Idea[];admin:boolean}){
   const [selected,select]=useState(posts.find(p=>p.id===source))
   const [message,setMessage]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false)
   const [query,search]=useState(''),[limit,expand]=useState(3),[filter,setFilter]=useState(''),[term,setTerm]=useState('')
@@ -57,7 +57,7 @@ export function Board({tenant,name,posts,source,ideas,admin}:{tenant:string;name
       </div>}
       <form id="composer" onSubmit={async e=>{
         e.preventDefault()
-        if(busy)return
+        if(busy||preview)return
         const request=key||crypto.randomUUID()
         setKey(request);setBusy(true);setNotice('')
         try{
@@ -65,14 +65,14 @@ export function Board({tenant,name,posts,source,ideas,admin}:{tenant:string;name
           if(err){setNotice(err);return}
           setNotice('Idée reçue par JumpStart. Suivez sa progression ci-dessous.')
           setMessage('');select(undefined);setKey('');setFilter('');setTerm('')
-          router.replace('/client/idees?tenantId='+tenant,{scroll:false});router.refresh()
+          if(!source)router.replace('/client/idees?tenantId='+tenant,{scroll:false});router.refresh()
         }catch{setNotice('Envoi non confirmé. Consultez le suivi avant de réessayer.')}finally{setBusy(false)}
       }}>
         <h2>{selected?'À partir de ce post':'Votre idée'}</h2>
         {selected?<><Preview post={selected}/><button type="button" className="ideaMore" onClick={()=>select(undefined)}>Retirer la référence ×</button></>:source&&!posts.some(p=>p.id===source)&&<p>Référence indisponible</p>}
         <label>Que souhaitez-vous proposer ?<textarea rows={5} value={message} disabled={busy} maxLength={1500} required placeholder="Par exemple, reprendre le format micro-trottoir au prochain match, cette fois avec les supporters." onChange={e=>{setMessage(e.target.value);setNotice('')}}/></label>
         <small>Visible par votre équipe et JumpStart. Aucun post ne sera publié.</small>
-        <button disabled={busy||!message.trim()}>{busy?'Envoi…':'Proposer à JumpStart →'}</button>
+        {preview&&<p>Aperçu agence · envoi désactivé</p>}<button disabled={preview||busy||!message.trim()}>{busy?'Envoi…':'Proposer à JumpStart →'}</button>
         <p role="status">{notice}</p>
       </form>
     </div>}
