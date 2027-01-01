@@ -64,7 +64,13 @@ async function source(send:Sender,url:string,mime:string,limit:number,signal:Abo
 }
 
 // LinkedIn pre-signed upload URLs and part identifiers stay in memory.
-export async function linkedinStep(t:Target,url:string,video:boolean,token:string,version:string,post:(urn:string)=>Promise<string>,send:Sender=fetch):Promise<Target>{
+export type FileReaderParts={
+ size:number
+ read:(first:number,last:number)=>Promise<Uint8Array>
+ resume?:string
+ seal:(payload:string)=>string
+}
+export async function linkedinStep(t:Target,url:string,video:boolean,token:string,version:string,post:(urn:string)=>Promise<string>,send:Sender=fetch,file?:FileReaderParts):Promise<Target>{
  if(t.platform!=='linkedin'||!/^\d+$/.test(t.external))throw Error('Organisation invalide')
  const headers={Authorization:'Bearer '+token,'LinkedIn-Version':version,'X-Restli-Protocol-Version':'2.0.0','Content-Type':'application/json'}
  const signal=AbortSignal.timeout(35000)
@@ -80,10 +86,10 @@ export async function linkedinStep(t:Target,url:string,video:boolean,token:strin
   return {...t,result:'Publié · '+await post(t.container)}
  }
  const owner='urn:li:organization:'+t.external
- const bytes=await source(send,url,video?'video/mp4':'image/jpeg',(video?50:5)*MB,signal)
- const cover=video&&t.cover?await source(send,t.cover,'image/jpeg',5*MB,signal):null
- const init=await action('initializeUpload',{initializeUploadRequest:video?{owner,fileSizeBytes:bytes.length,uploadCaptions:false,uploadThumbnail:!!cover}:{owner}})
- const {value}=await init.json()
+ const bytes=file?null:await source(send,url,video?'video/mp4':'image/jpeg',(video?50:5)*MB,signal)
+ const length=file?file.size:bytes!.length
+ const state=file?.resume?JSON.parse(file.resume):null
+ const value=state?.value||(await (await action('initializeUpload',{initializeUploadRequest:video?{owner,fileSizeBytes:length,uploadCaptions:false,uploadThumbnail:!!t.cover}:{owner}})).json()).value
  const urn=video?value.video:value.image
  if(!valid(urn))throw Error('Identifiant invalide')
  async function put(dest:string,data:Uint8Array,thumb=false){
@@ -94,28 +100,35 @@ export async function linkedinStep(t:Target,url:string,video:boolean,token:strin
   if(!video&&u.hostname==='www.linkedin.com')h.Authorization=headers.Authorization
   return checked(send,dest,{method:'PUT',body:data.slice().buffer,headers:h,signal})
  }
- if(!video)await put(value.uploadUrl,bytes)
+ if(!video)await put(value.uploadUrl,bytes!)
  else{
   const parts=value.uploadInstructions
-  if(!Array.isArray(parts)||!parts.length||parts.length>64)throw Error('Découpage invalide')
+  if(!Array.isArray(parts)||!parts.length||parts.length>256)throw Error('Découpage invalide')
   let pos=0
   for(const part of parts){
-   if(part.firstByte!==pos||pos>=bytes.length||!Number.isSafeInteger(part.lastByte)||part.lastByte<pos)throw Error('Séquence invalide')
-   pos=Math.min(bytes.length,part.lastByte+1)
+   if(part.firstByte!==pos||pos>=length||!Number.isSafeInteger(part.lastByte)||part.lastByte<pos)throw Error('Séquence invalide')
+   pos=Math.min(length,part.lastByte+1)
   }
-  if(pos!==bytes.length)throw Error('Transfert incomplet')
-  const ids:string[]=[]
-  for(let i=0;i<parts.length;i+=3){
-   const batch=await Promise.all(parts.slice(i,i+3).map(async part=>{
-    const r=await put(part.uploadUrl,bytes.subarray(part.firstByte,part.lastByte+1))
+  if(pos!==length)throw Error('Transfert incomplet')
+  const ids:string[]=state?.ids||[]
+  const started=Date.now()
+  for(let i=ids.length;i<parts.length;i+=4){
+   if(file&&Date.now()-started>19000)return {...t,transfer:file.seal(JSON.stringify({value,ids}))}
+   const group=parts.slice(i,i+4)
+   const start=group[0].firstByte,end=Math.min(length,group[group.length-1].lastByte+1)
+   if(end-start>32*MB)throw Error('Lot trop grand')
+   const block=file?await file.read(start,end-1):bytes!.subarray(start,end)
+   if(block.length!==end-start)throw Error('Fragment incomplet')
+   const batch=await Promise.all(group.map(async part=>{
+    const r=await put(part.uploadUrl,block.subarray(part.firstByte-start,part.lastByte-start+1))
     const id=r.headers.get('etag')?.replace(/^"|"$/g,'')
     if(!id)throw Error('Fragment non confirmé')
     return id
    }))
    ids.push(...batch)
   }
-  if(cover)await put(value.thumbnailUploadUrl,cover,true)
+  if(video&&t.cover)await put(value.thumbnailUploadUrl,await source(send,t.cover,'image/jpeg',5*MB,signal),true)
   await action('finalizeUpload',{finalizeUploadRequest:{video:urn,uploadToken:value.uploadToken||'',uploadedPartIds:ids}})
  }
- return {...t,container:urn}
+ return {...t,transfer:undefined,container:urn}
 }

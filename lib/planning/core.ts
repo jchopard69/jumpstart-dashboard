@@ -1,5 +1,5 @@
 export type Account={id:string,platform:string,account_name:string,external_account_id:string}
-export type Target={id:string,text:string,external:string,platform:string,result?:string,cover?:string,offset?:number,container?:string}
+export type Target={id:string,text:string,external:string,platform:string,result?:string,cover?:string,offset?:number,container?:string,transfer?:string}
 export type Input={id:string,tenant_id:string,title:string,caption:string,media:string,kind?:string,targets:Target[],state:string,due:string,rev:number}
 export function normalize(p:Input, accounts:Account[], hosts:string[]) {
  const date=new Date(p.due)
@@ -12,7 +12,7 @@ export function normalize(p:Input, accounts:Account[], hosts:string[]) {
   const u=new URL(media)
   if(u.protocol!=='https:'||u.username||u.password||u.port||!hosts.includes(u.hostname)) throw Error('Hôte média non autorisé')
  }
- if(p.media) check(p.media)
+ if(p.media&&!p.media.startsWith('https://dashboard.jumpstartstudio.fr/api/planning/media/stream?')) check(p.media)
  const targets=p.targets.map(t=>{
   const a=accounts.find(a=>a.id===t.id)
   if(!a||typeof t.text!=='string'||t.text.length>10000||!(t.text||p.caption).trim()) throw Error('Compte ou texte invalide')

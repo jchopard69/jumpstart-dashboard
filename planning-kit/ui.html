@@ -176,8 +176,8 @@ function picture(parent,url){
  const img=new Image();img.referrerPolicy='no-referrer';img.loading='lazy';img.alt='Aperçu du média';img.onerror=()=>img.replaceWith('Média indisponible');img.src=url;parent.replaceChildren(img)
 }
 function reason(a){
- if(!['facebook','instagram','twitter','linkedin'].includes(a.platform))return 'Brouillon uniquement'
- if(!a.auto&&!demo)return 'À autoriser dans Comptes'
+ if(!['facebook','instagram','twitter','linkedin'].includes(a.platform))return 'Publication manuelle'
+ if(!a.auto&&!demo)return 'Manuel · accès à activer'
  if($('kind').value==='reel'&&a.platform==='twitter')return 'Texte seul uniquement'
  if($('media').value&&!['instagram','facebook','linkedin'].includes(a.platform))return 'Texte seul uniquement'
  return 'Automatique'
@@ -204,6 +204,7 @@ function preview(){
  if(n&&!$('media').value&&($('kind').value==='reel'||p.targets.some(t=>account(t.id).platform==='instagram')))errors.push($('kind').value==='reel'?'Importe une vidéo MP4.':'Instagram nécessite une photo JPEG.')
  $('hint').textContent=$('fields').disabled&&!sending?'':errors.join(' • ')
  if(!errors.length&&n&&$('kind').value==='reel'&&p.targets.some(t=>account(t.id).platform==='facebook'))$('hint').textContent='Facebook choisit automatiquement la couverture du Reel.'
+ if(errors.length&&p.targets.some(t=>reason(account(t.id))!=='Automatique'))$('hint').textContent+=' · Pour programmer, retire les comptes manuels ou active leurs droits dans Comptes.'
  const send=document.querySelector('[data-save="scheduled"]');send.disabled=!!errors.length||!n;send.textContent=n?'Programmer ('+n+')':'Programmer'
  if(!n){line(box,'p','Sélectionne un réseau pour voir ta publication ici.');return}
  if(!p.targets.some(t=>t.id===focusId))focusId=p.targets[0].id
@@ -214,6 +215,16 @@ function preview(){
  const t=p.targets.find(t=>t.id===focusId),a=account(t.id),caption=t.text||$('caption').value
  const head=document.createElement('div');box.append(head);identity(head,a);line(head,'small',fmtDest(a))
  const reel=$('kind').value==='reel',ig=a.platform==='instagram'
+ if(reason(a)!=='Automatique'){
+  const actions=document.createElement('div');actions.className='row'
+  line(actions,'small','Envoi manuel sur '+nameOf(a)+' · enregistre le brouillon puis publie dans l’application du réseau.')
+  button(actions,'Copier le texte',async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(caption);b.textContent='Texte copié'}catch{b.textContent='Copie le texte ci-dessous'}})
+  const link=$('media').value.trim()
+  if(/^https:\/\//.test(link)){
+   const open=document.createElement('a');open.href=link;open.target='_blank';open.rel='noreferrer noopener';open.textContent='Ouvrir le média';actions.append(open)
+  }
+  box.append(actions)
+ }
  function art(){
   if(!ig&&!reel&&!$('media').value)return
   line(box,'div',reel?(t.offset!=null?'Image à '+t.offset/1000+' s':'▷ '+fmtDest(a)+' '+nameOf(a)):'Ta photo apparaîtra ici')
@@ -355,32 +366,59 @@ function uploader(parent,input,mime){
  const file=document.createElement('input');file.type='file';file.accept=mime
  const label=document.createElement('label')
  label.textContent='↑  Dépose '+(mime==='video/mp4'?'ta vidéo':'ton image')+' ou sélectionne un fichier'
- line(label,'small',mime==='video/mp4'?'MP4 · 50 Mo max. · lien valable 90 jours':'JPEG · 5 Mo max. pour LinkedIn')
+ line(label,'small',mime==='video/mp4'?'MP4 · 500 Mo max. · lien valable 90 jours':'JPEG · 5 Mo max. pour LinkedIn')
+ if(mime==='video/mp4'){
+  fetch('/api/planning/media',{method:'POST',headers:{'Content-Type':'application/json','X-Planning':'1'},body:JSON.stringify({tenant:p.tenant_id,mime,phase:'space'})})
+   .then(r=>r.json()).then(({free})=>{if(typeof free==='number')line(label,'small',Math.floor(free/1048576)+' Mo disponibles pour l’équipe')}).catch(()=>{})
+ }
  label.ondragover=e=>{e.preventDefault();label.classList.add('drag')}
  label.ondragleave=()=>label.classList.remove('drag')
  label.ondrop=e=>{e.preventDefault();label.classList.remove('drag');if(!sending&&!busy&&!$('fields').disabled&&e.dataTransfer.files.length===1){file.files=e.dataTransfer.files;file.onchange()}}
  label.append(file);parent.append(label)
  file.onchange=async()=>{
   const f=file.files[0];if(!f)return
-  if(f.type!==mime||!f.size||f.size>50*1024*1024||(mime==='image/jpeg'&&f.size>5*1024*1024&&p.targets.some(t=>account(t.id).platform==='linkedin'))){
+  if(f.type!==mime||!f.size||f.size>(mime==='video/mp4'?500:50)*1024*1024||(mime==='image/jpeg'&&f.size>5*1024*1024&&p.targets.some(t=>account(t.id).platform==='linkedin'))){
    $('err').textContent='Vérifie le format et la taille du fichier.';file.value='';return
   }
   const tenant=p.tenant_id
   async function sign(phase,path){
-   const r=await fetch('/api/planning/media',{method:'POST',headers:{'Content-Type':'application/json','X-Planning':'1'},body:JSON.stringify({tenant,mime,phase,path})})
+   const r=await fetch('/api/planning/media',{method:'POST',headers:{'Content-Type':'application/json','X-Planning':'1'},body:JSON.stringify({tenant,mime,phase,path,size:f.size})})
+   if(r.status===507)throw Error('space')
    if(!r.ok)throw Error()
    return r.json()
   }
   sending++;$('fields').disabled=true;$('err').textContent='Import en cours…'
   try{
+   if(mime==='video/mp4'&&f.size>48*1024*1024){
+    const {path,chunk,urls}=await sign('parts')
+    let next=0,done=0,failed=false
+    async function worker(){
+     while(!failed&&next<urls.length){
+      const i=next++,part=f.slice(i*chunk,(i+1)*chunk,mime)
+      let ok=false
+      for(let attempt=0;attempt<3&&!ok;attempt++){
+       try{
+        const res=await fetch(urls[i],{method:'PUT',headers:{'Content-Type':mime},body:part,signal:AbortSignal.timeout(120000)})
+        ok=res.ok||res.status===409
+       }catch{}
+      }
+      if(!ok){failed=true;break}
+      done+=part.size;$('err').textContent='Import de la vidéo · '+Math.floor(100*done/f.size)+' %'
+     }
+    }
+    await Promise.all([worker(),worker(),worker()])
+    if(failed)throw Error('parts')
+    input.value=(await sign('complete',path)).url
+   }else{
    const {url,path}=await sign('upload')
    const res=await fetch(url,{method:'PUT',headers:{'Content-Type':mime},body:f})
    if(!res.ok)throw Error()
    input.value=(await sign('read',path)).url
+   }
    input.dispatchEvent(new Event('input'));if(input.id==='media')mediaChange()
    if(mime==='video/mp4')$('movie').src=input.value
    $('err').textContent='';line($('mediaStatus'),'small',f.name+' · '+(f.size/1048576).toFixed(1)+' Mo')
-  }catch{$('err').textContent='Import impossible. Vérifie le poids du fichier et le stockage.'}
+  }catch(e){file.value='';$('err').textContent=e.message==='space'?'Espace partagé insuffisant pour cette vidéo.':'Import interrompu. Vérifie la connexion et le stockage avant de réessayer.'}
   finally{sending--;$('fields').disabled=false}
  }
 }

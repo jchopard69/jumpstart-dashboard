@@ -1,3 +1,4 @@
+import {endpoint,readVideo} from '@/lib/planning/parts'
 import {getSessionProfile, requireAdmin} from '@/lib/auth'
 import {createSupabaseServiceClient} from '@/lib/supabase/server'
 import {normalize,type Input} from '@/lib/planning/core'
@@ -20,7 +21,7 @@ export async function GET(){
  const {db,clients,accounts}=await catalog()
  const posts=await db.from('js_planning').select('*').order('changed',{ascending:false}).limit(500)
  if(posts.error) return fail('Planning indisponible',503)
- return Response.json({clients,accounts,posts:posts.data,live},{headers:{'Cache-Control':'private, no-store'}})
+ return Response.json({clients,accounts,posts:posts.data.map(x=>({...x,targets:x.targets.map((t:Record<string,unknown>)=>({...t,transfer:undefined}))})),live},{headers:{'Cache-Control':'private, no-store'}})
 }
 export async function POST(req:Request){
  const user=await getSessionProfile()
@@ -35,6 +36,10 @@ export async function POST(req:Request){
  const edit={editor:user.id,changed:new Date().toISOString()}
  let fields
  try{
+  if(p.state!=='cancelled'&&p.media?.startsWith(endpoint+'?')){
+   const file=readVideo(p.media)
+   if(p.kind!=='reel'||!file.key.startsWith(p.tenant_id+'/')||(p.state==='scheduled'&&file.expires<=Date.parse(p.due)+3600000))return fail('Vidéo expirée ou associée à un autre client.')
+  }
   fields=p.state==='cancelled'&&p.rev?{state:'cancelled'}:normalize(p,accounts.filter(a=>a.tenant_id===p.tenant_id),[...(process.env.PLANNING_MEDIA_HOSTS||'').split(','),'mvcuurnhfijxaytydbuo.supabase.co','jumpstartstudio.fr','www.jumpstartstudio.fr','cdn.prod.website-files.com'])
  }catch(e){return fail(e instanceof Error?e.message:'Entrée invalide')}
  const table=db.from('js_planning')
